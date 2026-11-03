@@ -8,6 +8,16 @@ const members = [
   { initial: 'A', name: 'Aurora Shi', tone: 'rose', role: 'Member' }
 ];
 
+const initialLedger = {
+  balance: 14235.34,
+  transactions: [
+    { id: 'tx_seed_1', merchant: 'Dinner at Sushi Saito', amount: 240, icon: '🍣', actor: 'Helen', kind: 'payment', time: 'Today · 18:40' },
+    { id: 'tx_seed_2', merchant: 'Helen added funds', amount: 430, icon: '↥', actor: 'Helen', kind: 'topup', time: 'Today · 10:12' },
+    { id: 'tx_seed_3', merchant: 'Bullet train to Kyoto', amount: 180, icon: '🎫', actor: 'Aayush', kind: 'payment', time: 'Today · 14:15' },
+    { id: 'tx_seed_4', merchant: 'Hotel breakfast', amount: 65, icon: '🏨', actor: 'Aurora', kind: 'payment', time: 'Yesterday · 09:30' }
+  ]
+};
+
 const dollars = (amount) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
 
 function Avatar({ member, compact = false }) {
@@ -29,8 +39,9 @@ function Header({ title, goHome }) {
 
 export default function App() {
   const [screen, setScreen] = useState('home');
-  const [ledger, setLedger] = useState({ balance: 14235.34, transactions: [] });
+  const [ledger, setLedger] = useState(initialLedger);
   const [config, setConfig] = useState(null);
+  const [apiAvailable, setApiAvailable] = useState(false);
   const [topup, setTopup] = useState('100.00');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,9 +49,11 @@ export default function App() {
   const refresh = async () => {
     try {
       const [ledgerResponse, configResponse] = await Promise.all([fetch('/api/ledger'), fetch('/api/config')]);
-      if (ledgerResponse.ok) setLedger(await ledgerResponse.json());
+      if (!ledgerResponse.ok || !configResponse.ok) throw new Error('API unavailable');
+      setLedger(await ledgerResponse.json());
+      setApiAvailable(true);
       if (configResponse.ok) setConfig(await configResponse.json());
-    } catch { setConfig({ mode: 'demo', stripeConfigured: false, webhookConfigured: false }); }
+    } catch { setApiAvailable(false); setConfig({ mode: 'demo', stripeConfigured: false, webhookConfigured: false }); }
   };
   useEffect(() => { refresh(); }, []);
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(''), 3300); return () => clearTimeout(timer); }, [notice]);
@@ -57,12 +70,12 @@ export default function App() {
   const addFunds = async () => {
     setBusy(true);
     try { const data = await request('/api/ledger/topup', { amount: Number(topup) }); updateLedger(data); setScreen('home'); setNotice(`${dollars(Number(topup))} added to the group pool.`); }
-    catch (error) { setNotice(error.message); } finally { setBusy(false); }
+    catch (error) { if (!apiAvailable && Number(topup) > 0) { setLedger(current => ({ balance: current.balance + Number(topup), transactions: [{ id: crypto.randomUUID(), merchant: 'Helen added funds', amount: Number(topup), icon: '↥', actor: 'Helen', kind: 'topup', time: 'Just now' }, ...current.transactions] })); setScreen('home'); setNotice(`${dollars(Number(topup))} added to the group pool.`); } else setNotice(error.message); } finally { setBusy(false); }
   };
   const simulate = async () => {
     setBusy(true);
     try { const data = await request('/api/payments/simulate', { amount: 42.5, merchant: 'Card payment' }); updateLedger(data); setNotice('Payment approved and added to group history.'); }
-    catch (error) { setNotice(error.message); } finally { setBusy(false); }
+    catch (error) { if (!apiAvailable && ledger.balance >= 42.5) { setLedger(current => ({ balance: current.balance - 42.5, transactions: [{ id: crypto.randomUUID(), merchant: 'Card payment', amount: 42.5, icon: '⌁', actor: 'Helen', kind: 'payment', time: 'Just now' }, ...current.transactions] })); setNotice('Payment approved and added to group history.'); } else setNotice(error.message); } finally { setBusy(false); }
   };
   const connectStripe = async () => {
     setBusy(true);
