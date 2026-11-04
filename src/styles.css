@@ -282,23 +282,24 @@ legend { padding: 0; font-size: 12px; font-weight: 600; color: #766681; margin-b
   .toast { left: calc(50% + 87px); }
 }
 @media (max-width: 700px) {
-  .sidebar { top: auto; right: 0; width: auto; padding: 0 8px env(safe-area-inset-bottom); border-right: 0; border-top: 1px solid #ede7f3; background: #fffffffa; }
+  :root { --tabbar-inset: max(0px, env(safe-area-inset-bottom) - 16px); }
+  .sidebar { top: auto; right: 0; width: auto; padding: 0; border-right: 0; border-top: 1px solid #ede7f3; background: #fffffffa; }
   .sidebar > .wordmark, .sidebar-caption, .sidebar-bottom { display: none; }
   .sidebar nav { grid-template-columns: repeat(4,1fr); gap: 0; }
-  .sidebar nav button { flex-direction: column; gap: 6px; border-radius: 0; font-size: 9px; padding: 14px 6px 12px; }
+  .sidebar nav button { flex-direction: column; gap: 6px; border-radius: 0; font-size: 12px; padding: 14px 6px calc(12px + var(--tabbar-inset)); }
   .sidebar nav button.selected { background: #f7f3fc; }
   .sidebar nav button svg { width: 19px; height: 19px; }
-  .main-shell { margin: 0 0 calc(68px + env(safe-area-inset-bottom)); }
+  .main-shell { margin: 0 0 calc(68px + var(--tabbar-inset)); }
   .topbar { height: 68px; padding: 0 23px; }
   .topbar-label { display: none; }
   .mobile-wordmark { display: block; font-size: 29px; font-weight: 800; letter-spacing: -1.7px; }
   main { padding: 28px 23px 10px; min-height: calc(100vh - 200px); }
-  .page-heading { margin-bottom: 25px; gap: 14px; align-items: flex-start; }
-  .page-heading h1 { font-size: 27px; }
-  .page-heading .muted { font-size: 12px; }
-  .page-heading > .button { padding: 11px 12px; font-size: 11px; min-height: 40px; margin-top: 23px; white-space: nowrap; }
-  .page-heading > .button svg { display: none; }
-  .eyebrow { font-size: 9px; letter-spacing: 1.5px; }
+  .page-heading { margin-bottom: 25px; gap: 18px; flex-direction: column; align-items: stretch; }
+  .page-heading h1 { font-size: 30px; line-height: 1.2; }
+  .page-heading .muted { font-size: 14px; line-height: 1.5; margin-top: 8px; }
+  .page-heading > .button { align-self: flex-start; padding: 13px 18px; font-size: 14px; min-height: 48px; gap: 7px; white-space: nowrap; }
+  .page-heading > .button svg { width: 16px; height: 16px; }
+  .eyebrow { font-size: 12px; letter-spacing: 1.5px; }
   .home-overview { grid-template-columns: 1fr; gap: 28px; }
   .home-summary { padding-top: 0; }
   .summary-amount { font-size: 45px; }
@@ -308,54 +309,64 @@ legend { padding: 0; font-size: 12px; font-weight: 600; color: #766681; margin-b
   .home-card .card-number { margin: 5% 0; }
   .card-wordmark { font-size: 30px; }
   .card-number, .cards-layout .card-number { font-size: 20px; gap: 22px; }
-  .card-group-name { font-size: 11px; }
+  .card-group-name { font-size: 12px; }
   .card-face { border-radius: 17px; }
   .group-grid { gap: 13px; }
   .group-tile { padding: 17px; }
   .group-tile-top { gap: 6px; }
-  .group-tile-top > span:nth-child(2) { font-size: 9px; }
+  .group-tile-top > span:nth-child(2) { font-size: 12px; }
   .group-tile-top > svg { display: none; }
   .group-tile-top .group-icon { width: 30px; height: 30px; border-radius: 8px; }
   .group-tile-top .group-icon svg { width: 16px; }
   .group-tile h3 { font-size: 13px; }
   .group-tile > strong { font-size: 21px; }
   .group-tile-footer { flex-wrap: wrap; gap: 11px; }
-  .group-tile-footer > span { font-size: 8px; }
+  .group-tile-footer > span { font-size: 12px; }
   .panel { padding: 20px; }
   .section-heading h2 { font-size: 15px; }
-  .section-heading > .text-button { font-size: 10px; }
+  .section-heading > .text-button { font-size: 12px; }
   .card-choices { margin-right: -23px; padding-right: 23px; }
   .card-choice { padding: 11px 13px; }
-  .card-choice strong { font-size: 11px; }
+  .card-choice strong { font-size: 13px; }
   .card-wallet-info .section-heading h2 { font-size: 13px; }
   .wallet-number { font-size: 29px; }
-  .metrics span { font-size: 10px; }
+  .metrics span { font-size: 12px; }
   .two-column { gap: 22px; }
-  .activity-item { grid-template-columns: 30px minmax(0,1fr) auto; gap: 10px; padding: 16px 0; }
-  .activity-symbol { width: 30px; height: 30px; border-radius: 8px; }
-  .activity-description strong { font-size: 11px; }
-  .activity-description > span { font-size: 9px; line-height: 1.5; }
-  .activity-value b { font-size: 11px; }
-  .badge { font-size: 8px; }
+  .activity-item { grid-template-columns: 34px minmax(0,1fr) auto; gap: 12px; padding: 16px 0; }
+  .activity-symbol { width: 34px; height: 34px; border-radius: 9px; }
+  .activity-description strong { font-size: 14px; }
+  .activity-description > span { font-size: 12px; line-height: 1.45; }
+  .activity-description small { font-size: 12px; }
+  .activity-value b { font-size: 14px; }
+  .badge { font-size: 12px; padding: 4px 8px; }
+  .activity-reason { font-size: 12px; }
   .review-actions { grid-column: 1/-1; }
-  .review-actions > span { font-size: 9px; }
+  .review-actions > span { font-size: 12px; }
   .rules-form .form-grid { grid-template-columns: 1fr; }
   .rules-form .shield-symbol { display: none; }
   .contact-options { grid-template-columns: 1fr; }
   .tabs { gap: 23px; }
-  .tabs button { font-size: 11px; }
-  .filter-label { flex-direction: column; gap: 4px; align-items: flex-start; min-width: 100px; }
-  .filter-label select { font-size: 10px; padding: 9px 7px; max-width: 135px; }
+  .tabs button { font-size: 13px; }
+  .filter-label { flex-direction: row; align-items: center; gap: 12px; width: 100%; font-size: 13px; }
+  .filter-label select { flex: 1; max-width: none; font-size: 16px; padding: 10px 12px; }
   .wallet-hero > strong { font-size: 39px; }
   .span-two .section-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
-  .toast { bottom: calc(84px + env(safe-area-inset-bottom)); left: 50%; max-width: calc(100vw - 30px); width: max-content; padding: 13px 15px; font-size: 11px; }
-  .app-footer { font-size: 9px; padding: 22px 10px; }
+  .toast { bottom: calc(84px + var(--tabbar-inset)); left: 50%; max-width: calc(100vw - 30px); width: max-content; padding: 13px 15px; font-size: 13px; }
+  .app-footer { font-size: 12px; padding: 22px 10px; }
+  /* Larger supporting text on phones; 16px inputs stop iOS zooming on focus. */
+  input, select { font-size: 16px; }
+  label, .button.small, .back-link, .summary-count, .default-control, .card-wallet-info .muted, .payment-outcome p,
+  .wallet-hero > p, .member-row strong, .member-row > b, .check-option, .amount-options button, .contribution-note p { font-size: 13px; }
+  .group-tile > p, .privacy-note p, .card-choice small, label small, .rule-hint p, .rule-hint .text-button, .fine-print,
+  .wallet-stats span, .balance-comparison span, .contributor small { font-size: 12px; }
+  .default-control small, .subtle-tag, .member-row small, .divider, .currency-label, .count, .check-option .avatar { font-size: 12px; }
+  .card-face-bottom, .avatar-stack .avatar, .privacy-note .avatar { font-size: 10px; }
 }
 @media (max-width: 370px) {
   main { padding-left: 17px; padding-right: 17px; }
   .card-choices { margin-right: -17px; padding-right: 17px; }
-  .page-heading h1 { font-size: 24px; }
-  .page-heading > .button { font-size: 10px; padding: 10px; }
+  .page-heading h1 { font-size: 27px; }
+  .page-heading > .button { font-size: 13px; padding: 12px 14px; }
   .group-grid { grid-template-columns: 1fr; }
   .group-tile-footer { flex-wrap: nowrap; }
   .card-number, .cards-layout .card-number { font-size: 18px; gap: 17px; }
