@@ -13,7 +13,7 @@ const initialQuery = new URLSearchParams(window.location.search);
 export default function App() {
   const [data, setData] = useState(null);
   const [config, setConfig] = useState({});
-  const [page, setPage] = useState(initialQuery.has('checkout') ? 'fund' : 'home');
+  const [page, setPage] = useState(initialQuery.get('checkout') === 'success' ? 'group' : initialQuery.has('checkout') ? 'fund' : 'home');
   const [groupId, setGroupId] = useState(initialQuery.get('group'));
   const [cardId, setCardId] = useState(null);
   const [groupTab, setGroupTab] = useState('overview');

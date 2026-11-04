@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Heading, Icon, Avatar, GroupIcon } from '../components/UI.jsx';
 import { money } from '../lib/api.js';
 
-export default function ContributionPage({ data, groupId, setGroupId, config, mutate, checkout, busy }) {
+export default function ContributionPage({ data, groupId, setGroupId, config, mutate, checkout, busy, navigate }) {
   const [amount, setAmount] = useState('');
   const group = data.groups.find(item => item.id === groupId) || data.groups[0];
   return <><Heading eyebrow="MAKE ROOM FOR THE PLAN" title="Contribute to a wallet" text="Choose a group. Your contribution is always made as you." />
@@ -14,7 +14,7 @@ export default function ContributionPage({ data, groupId, setGroupId, config, mu
       <button className="button full" disabled={busy || !config.checkoutReady}>Continue to Stripe test Checkout<Icon name="arrow" size={17} /></button>
       <p className="fine-print">{config.browserDemo ? 'This browser demo uses sample contributions. Stripe test Checkout is available when running the local app.' : config.checkoutReady ? 'Use Stripe test details. Your wallet is credited after payment confirmation.' : 'To use test Checkout, add your Stripe test key and webhook secret to .env, start the listener, and restart the local server.'}</p>
       <div className="divider"><span>or explore without Checkout</span></div>
-      <button className="button secondary full" type="button" disabled={busy || !amount} onClick={async () => { const result = await mutate('/contributions', { groupId: group.id, amount }, 'Your demo contribution was added to the wallet.'); if (result) setAmount(''); }}>Add demo contribution<Icon name="plus" size={17} /></button>
+      <button className="button secondary full" type="button" disabled={busy || !amount} onClick={async () => { const result = await mutate('/contributions', { groupId: group.id, amount }, 'Your demo contribution was added to the wallet.'); if (result) navigate('group', group.id); }}>Add demo contribution<Icon name="plus" size={17} /></button>
     </form><div><div className={`wallet-hero ${group.kind}`}><GroupIcon group={group} /><h2>{group.name}</h2><span className="eyebrow">AVAILABLE IN WALLET</span><strong>{money(group.balanceCents)}</strong><p>Shared by {group.members.length} members.</p></div><div className="contribution-note"><Icon name="shield" size={25} /><div><h3>Shared wallet. Personal cards.</h3><p>Everyone contributes as themselves and spends with their own card. Your group’s spending rules apply to every payment.</p></div></div></div></div>
   </>;
 }
