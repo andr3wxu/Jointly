@@ -1,0 +1,54 @@
+# Jointly
+
+A React/Vite demo of personal cards connected to shared group wallets. The local Express API stores a synthetic USD ledger and uses Stripe test Checkout for wallet contributions. Card payments are simulated locally; Stripe Issuing is not required.
+
+## Run locally
+
+```sh
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. The API listens on `127.0.0.1:4242`. Restart `npm run dev` after changing `.env` or server code. Your existing `.env` is preserved; `.env.example` lists the configuration fields. Without Stripe configured, demo contributions and card payments still work.
+
+For Stripe test Checkout, set `STRIPE_SECRET_KEY` to a test key, start the listener, and put its printed `whsec_…` value in `STRIPE_WEBHOOK_SECRET`:
+
+```sh
+npx @stripe/cli listen --events checkout.session.completed,checkout.session.async_payment_succeeded --forward-to localhost:4242/api/stripe/webhook
+```
+
+Use the same Stripe sandbox/account as the API key. Keep the listener running. Checkout creates a contribution for the current profile and selected group. Only a matching, paid, signed test webhook credits the wallet; duplicate deliveries are ignored. The redirect alone never adds money. Checkout sessions created before the group migration cannot be credited automatically; start a fresh Checkout session after restarting.
+
+## Groups, cards and rules
+
+- **Groups → New group:** name a group and select existing synthetic members. Each group has its own wallet, contributions, payments, rules, and one card for each member.
+- **Cards:** only your cards across groups appear. Choose a default, deactivate/reactivate a card, or simulate a payment. Deactivating the default selects another active personal card when possible. The default is selected when you open Cards.
+- **Contribute:** choose the wallet and an amount. Your identity is fixed by the server; contributions cannot be attributed to another member through the form or request body.
+- **Group → Spending rules:** the owner sets per-payment, per-member daily, and whole-wallet daily caps, allowed categories, and an optional approval threshold. Other members can read the rules.
+- **Group → Activity:** shared purchase history shows the spender, amount, merchant, and status, without other members’ card identifiers. Owners review payments requiring approval here. Pending and declined payments do not debit the wallet. Approval rechecks the card, balance, category, and all hard limits.
+
+Amounts are stored in integer cents. Daily limits use each group’s configured timezone (Asia/Hong_Kong by default). Payments and approvals are serialized to prevent simultaneous payments from overdrawing a wallet. Approval does not reserve funds; the wallet can change before a payment is reviewed.
+
+This remains a local demo with a server-selected identity, defaulting to Helen Yin. Optionally set `JOINTLY_USER_ID` to `andrew`, `aurora`, `jessica`, or `aayush` and restart to test that profile. This is a developer setting, not authentication. Real multi-user deployment needs authenticated sessions before replacing this identity with the signed-in user. The local API enforces group membership, card ownership, and owner-only rules against the selected identity.
+
+## Existing data
+
+The first API restart migrates `data/jointly.json` to the multi-group schema, preserves existing balances and card history, and saves the original as `data/jointly.json.pre-groups.backup`. Existing users keep their existing group; use New group to add more. Fresh installations include two sample groups. Historical expenses without a spender remain unattributed instead of being assigned to a guessed member. Legacy text timestamps are imported at migration time and retained in `legacyTimeLabel`.
+
+The data directory, backups, and `.env` are ignored by Git. `JOINTLY_DATA_FILE` can point to a separate ledger for development.
+
+## Source and checks
+
+`src/pages` contains the screens, `src/components` reusable UI, `shared/model.js` the ledger and access rules, and `server/app.js` the HTTP/Stripe integration. `server/store.js` handles migration and atomic file persistence.
+
+```sh
+npm test
+npm run test:browser
+npm run build
+```
+
+Browser checks use installed Google Chrome, temporary localhost servers, and disposable data. They do not read your Stripe credentials or modify your wallet. They cover group creation, self-contributions, card controls, rules, payment history, persistence, and narrow layouts. API tests use signed fixture events, with no calls to your Stripe account.
+
+## Hosted preview
+
+The existing private Site is a browser demo built with `JOINTLY_STATIC_PREVIEW=1`. It shares the same domain rules but keeps synthetic data in browser localStorage (`jointly-wallet-demo-v2`). It is separate from your local ledger and does not connect to the local Stripe backend. Stripe test Checkout remains available in the local app. A normal `npm run build` produces the API-connected frontend.

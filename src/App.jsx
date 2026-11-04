@@ -1,31 +1,97 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import HomePage from './pages/HomePage.jsx';
+import CardsPage from './pages/CardsPage.jsx';
+import { GroupsPage, GroupDetail } from './pages/GroupsPage.jsx';
+import ContributionPage from './pages/ContributionPage.jsx';
+import ActivityFeed from './components/ActivityFeed.jsx';
+import { Avatar, Heading, Icon } from './components/UI.jsx';
+import { api } from './lib/api.js';
 
-const fallback = { group: { name: 'Japan 2027', poolBalance: 3930, totalContributed: 4500, totalSpent: 570, perMemberTarget: 900, approvalAmount: 250 }, members: [{ id: 'helen', name: 'Helen Yin', initial: 'H', tone: 'peach', role: 'Owner', contributed: 1200, contributionGap: 300 }, { id: 'jessica', name: 'Jessica Xu', initial: 'J', tone: 'lilac', role: 'Member', contributed: 900, contributionGap: 0 }, { id: 'aayush', name: 'Aayush Patel', initial: 'A', tone: 'mint', role: 'Member', contributed: 950, contributionGap: 50 }, { id: 'andrew', name: 'Andrew Xu', initial: 'A', tone: 'gold', role: 'Member', contributed: 700, contributionGap: -200 }, { id: 'aurora', name: 'Aurora Shi', initial: 'A', tone: 'rose', role: 'Member', contributed: 750, contributionGap: -150 }], cards: [{ memberId: 'helen', owner: 'Helen Yin', ownerInitial: 'H', ownerTone: 'peach', last4: '2941', status: 'active', perTransactionLimit: 1000, dailyLimit: 1500, spentToday: 240, availableToday: 1260 }], payments: [{ id: 'pay-sushi', memberId: 'helen', member: 'Helen Yin', merchant: 'Dinner at Sushi Saito', amount: 240, category: 'Meals', status: 'captured', createdAt: 'Today · 18:40' }, { id: 'pay-deposit', memberId: 'aurora', member: 'Aurora Shi', merchant: 'Osaka hotel deposit', amount: 680, category: 'Lodging', status: 'requires_approval', createdAt: 'Today' }], transactions: [] };
-const money = amount => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount || 0);
-const Avatar = ({ member }) => <span className={`avatar ${member.tone || member.ownerTone}`}>{member.initial || member.ownerInitial}</span>;
-const Header = ({ title, back }) => <header className="screen-header"><button className="back" onClick={back}>‹</button><h1>{title}</h1></header>;
-const Status = ({ value }) => <span className={`status-pill ${value}`}>{value.replace('_', ' ')}</span>;
-const Nav = ({ active, icon, label, onClick }) => <button className={active ? 'active' : ''} onClick={onClick}><b>{icon}</b>{label}</button>;
+const navigation = [{ id: 'home', title: 'Overview', icon: 'home' }, { id: 'groups', title: 'Groups', icon: 'groups' }, { id: 'cards', title: 'Cards', icon: 'cards' }, { id: 'activity', title: 'Activity', icon: 'activity' }];
+const initialQuery = new URLSearchParams(window.location.search);
 
 export default function App() {
-  const [view, setView] = useState('home'); const [data, setData] = useState(fallback); const [config, setConfig] = useState({ stripeConfigured: false }); const [offline, setOffline] = useState(false); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false); const [selected, setSelected] = useState('helen'); const [form, setForm] = useState({ merchant: '', amount: '', category: 'Meals' }); const [contribution, setContribution] = useState('100');
-  const refresh = async () => { try { const [a, c] = await Promise.all([fetch('/api/app'), fetch('/api/config')]); if (!a.ok || !c.ok) throw new Error(); setData(await a.json()); setConfig(await c.json()); setOffline(false); } catch { setOffline(true); } };
-  useEffect(() => { refresh(); }, []); useEffect(() => { if (!notice) return; const id = setTimeout(() => setNotice(''), 3500); return () => clearTimeout(id); }, [notice]);
-  const request = async (url, body = {}) => { const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const json = await response.json(); if (!response.ok) throw new Error(json.error || 'Could not complete request.'); return json; };
-  const run = async task => { setBusy(true); try { await task(); await refresh(); } catch (error) { setNotice(error.message); } finally { setBusy(false); } };
-  const payment = async () => run(async () => { const result = await request('/api/card-payments', { memberId: selected, ...form, amount: Number(form.amount) }); setData(result.app); setForm({ merchant: '', amount: '', category: 'Meals' }); setNotice(result.payment.status === 'captured' ? 'Payment captured from group pool.' : result.payment.status === 'requires_approval' ? 'Payment is waiting for approval.' : `Payment declined: ${result.payment.reason}`); });
-  const approve = id => run(async () => { await request(`/api/card-payments/${id}/approve`); setNotice('Payment approved and captured.'); });
-  const toggle = id => run(async () => { await request(`/api/cards/${id}/toggle-freeze`); setNotice('Card status updated.'); });
-  const addFunds = () => run(async () => { await request('/api/contributions', { memberId: selected, amount: Number(contribution) }); setNotice('Contribution added to the pool.'); setView('home'); });
-  const checkout = () => run(async () => { const result = await request('/api/stripe/contribution-checkout', { memberId: selected, amount: Number(contribution) }); window.location.assign(result.url); });
-  const card = data.cards.find(item => item.memberId === selected) || data.cards[0];
-  return <main className="app-shell">{notice && <div className="toast">{notice}</div>}
-    {view === 'home' && <section><header className="hero"><div className="status"><span>9:41</span><span>● ● ● ▰</span></div><div className="greeting"><div className="profile"><Avatar member={data.members[0]} /><div><small>{data.group.name}</small><strong>Group spend</strong></div></div><button className="icon-button" onClick={() => setView('group')}>☷</button></div><div className="balance-card"><span>Available group pool</span><strong>{money(data.group.poolBalance)}</strong><div className="pool-meter"><i style={{ width: `${Math.min(100, data.group.poolBalance / data.group.totalContributed * 100)}%` }} /></div><small>{money(data.group.totalContributed)} contributed · {money(data.group.totalSpent)} spent</small><div className="quick-actions"><button onClick={() => setView('fund')}><b>↥</b>Contribute</button><button onClick={() => setView('cards')}><b>▣</b>Member cards</button><button onClick={() => setView('settle')}><b>⇆</b>Settle up</button></div></div></header><div className="content">{offline && <div className="offline-note">Preview mode — run <code>npm run dev</code> for card simulation and persistence.</div>}<div className="section-title"><h1>Member cards</h1><button onClick={() => setView('cards')}>Manage</button></div><div className="card-mini-grid">{data.cards.map(item => <button className="mini-card" key={item.memberId} onClick={() => { setSelected(item.memberId); setView('cards'); }}><Avatar member={{ initial: item.ownerInitial, tone: item.ownerTone }} /><span>{item.owner.split(' ')[0]}</span><small>•••• {item.last4}</small><Status value={item.status} /></button>)}</div><div className="section-title"><h1>Latest payments</h1><button onClick={() => setView('activity')}>History</button></div>{data.payments.slice(0, 3).map(item => <Payment key={item.id} item={item} approve={() => approve(item.id)} busy={busy} />)}</div></section>}
-    {view === 'cards' && <section><Header title="Member cards" back={() => setView('home')} /><div className="card-tabs">{data.cards.map(item => <button className={item.memberId === selected ? 'active' : ''} onClick={() => setSelected(item.memberId)} key={item.memberId}>{item.owner.split(' ')[0]}</button>)}</div>{card && <div className="member-card"><div><span>{card.owner}'s card</span><b>Jointly · simulated</b></div><strong>•••• {card.last4}</strong><small>Draws from {data.group.name} group pool</small></div>}<div className="form"><div className="card-rule-row"><span>Status</span><Status value={card.status} /><button onClick={() => toggle(card.memberId)} disabled={busy}>{card.status === 'active' ? 'Freeze' : 'Unfreeze'}</button></div><div className="limits"><span><small>Per payment</small><b>{money(card.perTransactionLimit)}</b></span><span><small>Today remaining</small><b>{money(card.availableToday)}</b></span></div><p className="helper">Payments of {money(data.group.approvalAmount)} or more require Helen’s approval. This is a local card simulation, not a real issued card.</p><label>Merchant</label><input value={form.merchant} placeholder="e.g. Tokyo Metro" onChange={e => setForm({ ...form, merchant: e.target.value })} /><div className="input-grid"><label>Amount<input inputMode="decimal" value={form.amount} placeholder="0.00" onChange={e => setForm({ ...form, amount: e.target.value })} /></label><label>Category<select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>{['Meals', 'Transit', 'Lodging', 'Activities', 'Other'].map(item => <option key={item}>{item}</option>)}</select></label></div><button className="primary" onClick={payment} disabled={busy || offline}>{busy ? 'Authorizing…' : 'Simulate card payment'}</button></div></section>}
-    {view === 'activity' && <section><Header title="Card activity" back={() => setView('home')} /><div className="transactions">{data.payments.map(item => <Payment key={item.id} item={item} approve={() => approve(item.id)} busy={busy || offline} />)}</div></section>}
-    {view === 'fund' && <section><Header title="Contribute to pool" back={() => setView('home')} /><div className="form"><label>Member</label><select value={selected} onChange={e => setSelected(e.target.value)}>{data.cards.map(item => <option key={item.memberId} value={item.memberId}>{item.owner}</option>)}</select><label>Amount</label><input className="amount-input" inputMode="decimal" value={contribution} onChange={e => setContribution(e.target.value)} /><button className="primary" onClick={addFunds} disabled={busy || offline}>Record contribution</button><button className="secondary" onClick={checkout} disabled={busy || offline || !config.stripeConfigured}>{config.stripeConfigured ? 'Pay with Stripe test checkout' : 'Stripe Checkout unavailable'}</button></div></section>}
-    {view === 'settle' && <section><Header title="Settle contributions" back={() => setView('home')} /><div className="content"><div className="settlement-hero"><span>Equal pool target</span><strong>{money(data.group.perMemberTarget)}</strong><p>Suggested contribution per member.</p></div>{data.members.map(member => <article className="settlement-row" key={member.id}><Avatar member={member} /><div><strong>{member.name}</strong><small>{money(member.contributed)} contributed</small></div><div className={`settlement ${member.contributionGap >= 0 ? 'positive' : 'negative'}`}><b>{member.contributionGap >= 0 ? 'Credit' : 'To add'}</b><span>{money(Math.abs(member.contributionGap))}</span></div></article>)}</div></section>}
-    {view === 'group' && <section><Header title={`${data.group.name} group`} back={() => setView('home')} /><div className="form"><p className="label">PRODUCT MODEL</p><article className="rule"><strong>One shared group pool</strong><p>Every member has their own simulated spend card, with all captured payments drawing from the same pool.</p></article><article className="rule"><strong>Approval exception</strong><p>Payments at or above {money(data.group.approvalAmount)} await owner approval.</p></article></div></section>}
-    <nav className="bottom-nav"><Nav active={view === 'home'} icon="⌂" label="Home" onClick={() => setView('home')} /><Nav active={view === 'activity'} icon="▤" label="Activity" onClick={() => setView('activity')} /><Nav active={view === 'cards'} icon="▣" label="Cards" onClick={() => setView('cards')} /><Nav active={view === 'settle'} icon="⇆" label="Settle" onClick={() => setView('settle')} /></nav></main>;
+  const [data, setData] = useState(null);
+  const [config, setConfig] = useState({});
+  const [page, setPage] = useState(initialQuery.has('checkout') ? 'fund' : 'home');
+  const [groupId, setGroupId] = useState(initialQuery.get('group'));
+  const [cardId, setCardId] = useState(null);
+  const [groupTab, setGroupTab] = useState('overview');
+  const [activityGroup, setActivityGroup] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const working = useRef(false);
+  const revision = useRef(0);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let mounted = true;
+    async function load(initial = false) {
+      if (working.current) return;
+      const atRevision = revision.current;
+      try {
+        const [app, settings] = await Promise.all([api('/app'), api('/config')]);
+        if (!mounted || atRevision !== revision.current || working.current) return;
+        setData(app); setConfig(settings);
+        if (initial) setError('');
+      } catch (failure) { if (mounted) setError(failure.message); }
+    }
+    load(true);
+    const interval = setInterval(() => load(), 5000);
+    return () => { mounted = false; clearInterval(interval); };
+  }, [retry]);
+  useEffect(() => {
+    if (initialQuery.has('checkout')) {
+      setNotice(initialQuery.get('checkout') === 'success' ? 'Checkout finished. Your wallet will update when Stripe confirms payment.' : 'Checkout cancelled. No contribution has been added.');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
+  useEffect(() => { if (notice) { const timeout = setTimeout(() => setNotice(''), 7000); return () => clearTimeout(timeout); } }, [notice]);
+
+  function navigate(next, id, tab = 'overview') {
+    setPage(next); setError('');
+    setGroupTab(tab);
+    if (next === 'cards') setCardId(id || null);
+    else if (id) setGroupId(id);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  async function mutate(path, body, message, method) {
+    if (working.current) return;
+    working.current = true; revision.current++; setBusy(true); setError('');
+    try {
+      const response = await api(path, body, method);
+      setData(response.app);
+      setNotice(typeof message === 'function' ? message(response.result) : message || 'Saved.');
+      return response.result;
+    } catch (failure) { setError(failure.message); }
+    finally { working.current = false; setBusy(false); }
+  }
+  async function checkout(id, amount) {
+    if (working.current) return;
+    working.current = true; revision.current++; setBusy(true); setError('');
+    try {
+      const { url } = await api('/stripe/contribution-checkout', { groupId: id, amount });
+      window.location.assign(url);
+    } catch (failure) { setError(failure.message); }
+    finally { working.current = false; setBusy(false); }
+  }
+  if (!data) return <div className="loading-screen"><div className="wordmark">jointly<span>•</span></div>{error ? <><p role="alert">{error}</p><button className="button" onClick={() => setRetry(retry + 1)}>Try again</button></> : <p>Opening your wallets…</p>}</div>;
+  const group = data.groups.find(item => item.id === groupId) || data.groups[0];
+  const props = { data, mutate, busy, navigate };
+  const currentNav = page === 'group' || page === 'fund' ? 'groups' : page;
+  return <div className="app-shell">
+    <aside className="sidebar"><button className="wordmark" onClick={() => navigate('home')} aria-label="Jointly home">jointly<span>•</span></button><span className="sidebar-caption">MONEY, TOGETHER.</span><nav aria-label="Main navigation">{navigation.map(item => <button key={item.id} aria-current={currentNav === item.id ? 'page' : undefined} className={currentNav === item.id ? 'selected' : ''} onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.title}</span></button>)}</nav><div className="sidebar-bottom"><div className="sidebar-note"><Icon name="shield" /><p>Your cards.<br /><strong>Your shared plans.</strong></p></div><div className="profile"><Avatar user={data.user} /><div><strong>{data.user.name}</strong><small>Demo profile</small></div></div></div></aside>
+    <div className="main-shell"><header className="topbar"><span className="topbar-label">Your everyday, shared.</span><span className="mobile-wordmark">jointly<span>•</span></span><div className="topbar-right"><span className="currency-label">USD</span><Avatar user={data.user} /></div></header>
+      <main>{error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
+        {page === 'home' && <HomePage {...props} />}
+        {page === 'cards' && <CardsPage {...props} cardId={cardId} setCardId={setCardId} />}
+        {page === 'groups' && <GroupsPage {...props} />}
+        {page === 'group' && group && <GroupDetail {...props} key={`${group.id}-${groupTab}`} group={group} initialTab={groupTab} />}
+        {page === 'fund' && group && <ContributionPage {...props} config={config} groupId={group.id} setGroupId={setGroupId} checkout={checkout} />}
+        {page === 'activity' && <><Heading eyebrow="THE SHARED PICTURE" title="Activity" text="Contributions and payments across your group wallets." action={<label className="filter-label">Group<select value={activityGroup} onChange={event => setActivityGroup(event.target.value)}><option value="">All groups</option>{data.groups.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>} /><section className="panel"><ActivityFeed {...props} groupId={activityGroup || undefined} /></section></>}
+      </main><footer className="app-footer">A little yours. A little ours. <span>Jointly.</span></footer>
+    </div>
+    {notice && <div className="toast" role="status"><Icon name="check" size={18} /><span>{notice}</span><button aria-label="Dismiss notification" onClick={() => setNotice('')}>×</button></div>}
+  </div>;
 }
-function Payment({ item, approve, busy }) { return <article className="payment-row"><div><span className="transaction-icon">{item.category === 'Meals' ? '🍣' : item.category === 'Transit' ? '🎫' : '✦'}</span></div><div><strong>{item.merchant}</strong><small>{item.member} · •••• {item.cardLast4 || '—'} · {item.createdAt}</small></div><div><b>{money(item.amount)}</b><Status value={item.status} /></div>{item.status === 'requires_approval' && <button onClick={approve} disabled={busy}>Approve</button>}{item.status === 'declined' && <small className="decline-reason">{item.reason}</small>}</article>; }
