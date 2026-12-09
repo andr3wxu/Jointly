@@ -42,8 +42,7 @@ h3 { font-size: 16px; }
 .avatar.gold { background: #f6ecd3; color: #987c3d; }
 .main-shell { margin-left: 228px; }
 .topbar { height: 81px; background: #ffffffb3; border-bottom: 1px solid var(--line); padding: 0 42px; display: flex; align-items: center; justify-content: space-between; }
-.topbar-label { color: #9693a3; font-size: 11px; }
-.topbar-right { display: flex; align-items: center; gap: 20px; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 20px; }
 .currency-label { color: #8d899c; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
 .topbar .avatar { width: 30px; height: 30px; }
 .mobile-wordmark { display: none; }
@@ -291,7 +290,6 @@ legend { padding: 0; font-size: 12px; font-weight: 600; color: #766681; margin-b
   .sidebar nav button svg { width: 19px; height: 19px; }
   .main-shell { margin: 0 0 calc(68px + var(--tabbar-inset)); }
   .topbar { height: 68px; padding: 0 23px; }
-  .topbar-label { display: none; }
   .mobile-wordmark { display: block; font-size: 29px; font-weight: 800; letter-spacing: -1.7px; }
   main { padding: 28px 23px 10px; min-height: calc(100vh - 200px); }
   .page-heading { margin-bottom: 25px; gap: 18px; flex-direction: column; align-items: stretch; }

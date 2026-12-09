@@ -44,7 +44,7 @@ export default function App() {
   useEffect(() => {
     if (initialQuery.has('checkout')) {
       setNotice(initialQuery.get('checkout') === 'success' ? 'Checkout finished. Your wallet will update when Stripe confirms payment.' : 'Checkout cancelled. No contribution has been added.');
-      window.history.replaceState({}, '', window.location.pathname);
+      window.history.replaceState({}, '', window.location.pathname.replace(/\/{2,}/g, '/'));
     }
   }, []);
   useEffect(() => { if (notice) { const timeout = setTimeout(() => setNotice(''), 7000); return () => clearTimeout(timeout); } }, [notice]);
@@ -82,7 +82,7 @@ export default function App() {
   const currentNav = page === 'group' || page === 'fund' ? 'groups' : page;
   return <div className="app-shell">
     <aside className="sidebar"><button className="wordmark" onClick={() => navigate('home')} aria-label="Jointly home">jointly<span>•</span></button><span className="sidebar-caption">MONEY, TOGETHER.</span><nav aria-label="Main navigation">{navigation.map(item => <button key={item.id} aria-current={currentNav === item.id ? 'page' : undefined} className={currentNav === item.id ? 'selected' : ''} onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.title}</span></button>)}</nav><div className="sidebar-bottom"><div className="sidebar-note"><Icon name="shield" /><p>Your cards.<br /><strong>Your shared plans.</strong></p></div><div className="profile"><Avatar user={data.user} /><div><strong>{data.user.name}</strong><small>Demo profile</small></div></div></div></aside>
-    <div className="main-shell"><header className="topbar"><span className="topbar-label">Your everyday, shared.</span><span className="mobile-wordmark">jointly<span>•</span></span><div className="topbar-right"><span className="currency-label">USD</span><Avatar user={data.user} /></div></header>
+    <div className="main-shell"><header className="topbar"><span className="mobile-wordmark">jointly<span>•</span></span><div className="topbar-right"><span className="currency-label">USD</span><Avatar user={data.user} /></div></header>
       <main>{error && <div className="error-banner" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
         {page === 'home' && <HomePage {...props} />}
         {page === 'cards' && <CardsPage {...props} cardId={cardId} setCardId={setCardId} />}
