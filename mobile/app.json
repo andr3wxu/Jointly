@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Jointly",
+    "slug": "jointly",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "jointly",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.jointly.mobile"
+    },
+    "android": {
+      "package": "com.jointly.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#f8f6fb"
+      }
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

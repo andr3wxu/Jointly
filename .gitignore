@@ -3,3 +3,6 @@ dist/
 .env
 .env.local
 data/
+mobile/.expo/
+mobile/node_modules/
+mobile/.env

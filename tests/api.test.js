@@ -56,10 +56,12 @@ test('test Checkout credits only a matching signed paid event, exactly once and 
   const stripeClient = { webhooks: Stripe.webhooks, checkout: { sessions: { create: async input => { checkoutInput = input; return { id: 'cs_fixture', url: 'https://checkout.stripe.com/fixture', livemode: false }; } } } };
   const { request, repository } = await setup(t, { stripeClient, webhookSecret: secret });
   const before = repository.read().contributions.length;
-  assert.equal((await request('/stripe/contribution-checkout', { groupId: 'home-together', amount: '25', memberId: 'andrew' })).status, 201);
+  assert.equal((await request('/stripe/contribution-checkout', { groupId: 'home-together', amount: '25', memberId: 'andrew', returnTo: 'mobile' })).status, 201);
   assert.equal(checkoutInput.metadata.member_id, 'helen');
   assert.equal(checkoutInput.metadata.group_id, 'home-together');
   assert.equal(checkoutInput.line_items[0].price_data.unit_amount, 2500);
+  assert.equal(checkoutInput.success_url, 'jointly://checkout-result?checkout=success&group=home-together');
+  assert.equal(checkoutInput.cancel_url, 'jointly://checkout-result?checkout=cancel&group=home-together');
   assert.equal(repository.read().contributions.length, before);
   const event = { id: 'evt_fixture', type: 'checkout.session.completed', livemode: false, data: { object: { id: 'cs_fixture', livemode: false, payment_status: 'paid', currency: 'usd', amount_total: 2500, metadata: checkoutInput.metadata } } };
   async function deliver(value, signature) {

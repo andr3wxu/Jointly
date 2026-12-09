@@ -10,6 +10,10 @@
     "build": "vite build",
     "test": "node --test tests/*.test.js",
     "test:browser": "node tests/browser.mjs",
+    "mobile": "npm --prefix mobile start",
+    "mobile:ios": "npm --prefix mobile run ios",
+    "mobile:android": "npm --prefix mobile run android",
+    "mobile:typecheck": "npm --prefix mobile run typecheck",
     "start": "node server/index.js"
   },
   "dependencies": {

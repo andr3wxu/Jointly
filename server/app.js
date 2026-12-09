@@ -2,7 +2,7 @@ import express from 'express';
 import Stripe from 'stripe';
 import { AppError, amountToCents, findGroup, snapshot, createGroup, updateRules, updateCard, addContribution, simulatePayment, decidePayment } from '../shared/model.js';
 
-export function createApp({ repository, currentUserId = 'helen', secretKey = '', webhookSecret = '', appUrl = 'http://localhost:5173', stripeClient } = {}) {
+export function createApp({ repository, currentUserId = 'helen', secretKey = '', webhookSecret = '', appUrl = 'http://localhost:5173', mobileAppUrl = 'jointly://checkout-result', stripeClient } = {}) {
   // This app intentionally runs against sandbox keys only.
   const testKey = /^(sk|rk)_test_/.test(secretKey);
   const stripe = stripeClient || (testKey ? new Stripe(secretKey) : null);
@@ -60,12 +60,15 @@ export function createApp({ repository, currentUserId = 'helen', secretKey = '',
     if (!stripe || !webhookSecret) throw new AppError('Configure the test key and webhook listener to use Checkout.', 409);
     const group = findGroup(repository.read(), req.userId, req.body.groupId);
     const amountCents = amountToCents(req.body.amount);
+    const mobileReturn = req.body.returnTo === 'mobile';
+    const returnBase = mobileReturn ? mobileAppUrl : `${appUrl}/`;
+    const returnSeparator = returnBase.includes('?') ? '&' : '?';
     const session = await stripe.checkout.sessions.create({
       mode: 'payment', payment_method_types: ['card'],
       line_items: [{ price_data: { currency: 'usd', product_data: { name: `Jointly — ${group.name} wallet contribution` }, unit_amount: amountCents }, quantity: 1 }],
       metadata: { jointly_type: 'contribution', group_id: group.id, member_id: req.userId },
-      success_url: `${appUrl}/?checkout=success&group=${encodeURIComponent(group.id)}`,
-      cancel_url: `${appUrl}/?checkout=cancel&group=${encodeURIComponent(group.id)}`,
+      success_url: `${returnBase}${returnSeparator}checkout=success&group=${encodeURIComponent(group.id)}`,
+      cancel_url: `${returnBase}${returnSeparator}checkout=cancel&group=${encodeURIComponent(group.id)}`,
     });
     if (session.livemode) throw new AppError('Only test Checkout sessions are supported.', 400);
     await repository.change(state => state.checkoutSessions.push({ id: session.id, userId: req.userId, groupId: group.id, amountCents }));

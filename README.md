@@ -11,6 +11,20 @@ npm run dev
 
 Open `http://localhost:5173`. The API listens on `127.0.0.1:4242`. Restart `npm run dev` after changing `.env` or server code. Your existing `.env` is preserved; `.env.example` lists the configuration fields. Without Stripe configured, demo contributions and card payments still work.
 
+## Expo mobile app
+
+The native iOS/Android client lives in `mobile/` and uses the same Express API and shared wallet model. Install it once, configure the API address, then start Expo:
+
+```sh
+npm --prefix mobile install
+cp mobile/.env.example mobile/.env
+npm run mobile
+```
+
+For an iOS simulator or Android emulator, set `EXPO_PUBLIC_API_URL` to an address that the simulator can reach. For a physical phone, use your computer's LAN address and set `HOST=0.0.0.0` in the server `.env` while on a trusted network. Run the API with `npm run server`, then open the Expo app. Do not put secrets in `EXPO_PUBLIC_` variables.
+
+The mobile app uses the `jointly://checkout-result` deep link for Stripe test Checkout. Ordinary screens can be explored in Expo Go, but testing that custom-scheme return requires an iOS/Android development build (`npx expo run:ios` or `npx expo run:android` from `mobile/`). Set `MOBILE_APP_URL` if the production app uses a different scheme or universal link. Stripe crediting remains webhook-driven; returning to the app never credits a wallet by itself.
+
 For Stripe test Checkout, set `STRIPE_SECRET_KEY` to a test key, start the listener, and put its printed `whsec_…` value in `STRIPE_WEBHOOK_SECRET`:
 
 ```sh
