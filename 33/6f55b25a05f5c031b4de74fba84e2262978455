@@ -1,0 +1,114 @@
+mobile/app/(tabs)/_layout.tsx
+  s_ff1cf65dcaeb66::t_e7c9cfdfe04771 1-2,4-8,11-16
+  s_804fd42f3e3e42::t_7017de8407e8ed 3,9-10
+package.json
+  s_ff1cf65dcaeb66::t_08bd83e43d8c0d 13-16
+mobile/components/GroupTile.tsx
+  s_ff1cf65dcaeb66::t_8b31cad82ddfdd 1-17
+mobile/components/Screen.tsx
+  s_ff1cf65dcaeb66::t_1d4878cacefd7b 1-6,8-9,11-13
+  s_804fd42f3e3e42::t_7017de8407e8ed 7,10
+server/index.js
+  s_ff1cf65dcaeb66::t_08bd83e43d8c0d 6,14,16
+mobile/components/Primitives.tsx
+  s_ff1cf65dcaeb66::t_ad81bbc2c5010f 56-57
+  s_ff1cf65dcaeb66::t_1d4878cacefd7b 1-55
+mobile/app/checkout-result.tsx
+  s_804fd42f3e3e42::t_7017de8407e8ed 4,14
+  s_ff1cf65dcaeb66::t_5a8d13c333b32b 1-3,5-13,15-17
+server/app.js
+  s_ff1cf65dcaeb66::t_08bd83e43d8c0d 5,63-65,70-71
+mobile/app/(tabs)/activity.tsx
+  s_ff1cf65dcaeb66::t_8b31cad82ddfdd 1-20
+mobile/package.json
+  s_ff1cf65dcaeb66::t_a222c97cd8e8a9 1-15,20,28-29,31-33
+  s_ff1cf65dcaeb66::t_01d8582fdc70f5 17,30
+  s_ff1cf65dcaeb66::t_5a3db387372e02 24
+  s_ff1cf65dcaeb66::t_43fb49a9e17393 23,25
+  s_ff1cf65dcaeb66::t_0691cda75d3491 16,18-19,21-22,26-27
+mobile/lib/format.ts
+  s_ff1cf65dcaeb66::t_a222c97cd8e8a9 1-9
+mobile/lib/types.ts
+  s_ff1cf65dcaeb66::t_a222c97cd8e8a9 1-26
+mobile/metro.config.js
+  s_ff1cf65dcaeb66::t_a222c97cd8e8a9 1-11
+mobile/app/groups/[id].tsx
+  s_ff1cf65dcaeb66::t_5a8d13c333b32b 1-20,23-54
+  s_804fd42f3e3e42::t_7017de8407e8ed 21-22
+mobile/app/_layout.tsx
+  s_ff1cf65dcaeb66::t_e7c9cfdfe04771 1-14
+mobile/components/CardFace.tsx
+  s_ff1cf65dcaeb66::t_1d4878cacefd7b 1-17
+tests/api.test.js
+  s_ff1cf65dcaeb66::t_698c34d0386d95 59,63-64
+.env.example
+  s_ff1cf65dcaeb66::t_08bd83e43d8c0d 5-8
+src/styles.css
+  s_804fd42f3e3e42::t_7017de8407e8ed 3,5-6,22,239,285,293,295,365
+mobile/components/ActivityFeed.tsx
+  s_ff1cf65dcaeb66::t_e7c9cfdfe04771 1-30
+.gitignore
+  s_ff1cf65dcaeb66::t_08bd83e43d8c0d 6-8
+mobile/providers/AppProvider.tsx
+  s_ff1cf65dcaeb66::t_1d4878cacefd7b 1-46,48-50,52-67
+  s_ff1cf65dcaeb66::t_ad81bbc2c5010f 47,51
+mobile/app/(tabs)/groups.tsx
+  s_ff1cf65dcaeb66::t_fcd8e82ff66833 1-33
+mobile/lib/theme.ts
+  s_ff1cf65dcaeb66::t_a222c97cd8e8a9 1-9
+mobile/tsconfig.json
+  s_ff1cf65dcaeb66::t_a222c97cd8e8a9 1-10
+mobile/app.json
+  s_ff1cf65dcaeb66::t_a222c97cd8e8a9 1-24
+mobile/.env.example
+  s_ff1cf65dcaeb66::t_a222c97cd8e8a9 1-2
+mobile/app/(tabs)/cards.tsx
+  s_ff1cf65dcaeb66::t_ad81bbc2c5010f 23,26
+  s_ff1cf65dcaeb66::t_fcd8e82ff66833 1-22,24-25,27-43
+README.md
+  s_ff1cf65dcaeb66::t_08bd83e43d8c0d 14-25,27
+  s_ff1cf65dcaeb66::t_f5183843a88738 26
+mobile/app/contribute.tsx
+  s_ff1cf65dcaeb66::t_5a8d13c333b32b 1-29,31-43
+  s_804fd42f3e3e42::t_7017de8407e8ed 30
+mobile/lib/api.ts
+  s_ff1cf65dcaeb66::t_a222c97cd8e8a9 1-21
+mobile/components/AppChrome.tsx
+  s_ff1cf65dcaeb66::t_ad81bbc2c5010f 13
+  s_ff1cf65dcaeb66::t_1d4878cacefd7b 1-12
+mobile/app/(tabs)/index.tsx
+  s_ff1cf65dcaeb66::t_8b31cad82ddfdd 1-25
+dist/index.html
+  s_804fd42f3e3e42::t_06edc56f2084ad 5-12,14-15
+mobile/package-lock.json
+  s_ff1cf65dcaeb66::t_28e7cf83b46f9c 1-7681
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "336f55b25a05f5c031b4de74fba84e2262978455",
+  "prompts": {},
+  "humans": {
+    "h_593f74c9cf7d1a": {
+      "author": "jessicaxu0605 <jessicaxu0605@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_804fd42f3e3e42": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25bc2-6caa-77a3-b4fc-f58c6a094717",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "jessicaxu0605 <jessicaxu0605@gmail.com>"
+    },
+    "s_ff1cf65dcaeb66": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25b63-b058-76a2-9c7a-3f11f0c4eb62",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "jessicaxu0605 <jessicaxu0605@gmail.com>"
+    }
+  }
+}
