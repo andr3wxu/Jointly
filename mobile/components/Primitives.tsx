@@ -26,10 +26,11 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
 }
 
 export function Status({ status }: { status: string }) {
-  const label: Record<string, string> = { active: 'Active', inactive: 'Inactive', captured: 'Completed', requires_approval: 'Needs approval', declined: 'Declined' };
+  const label: Record<string, string> = { active: 'Active', inactive: 'Inactive', captured: 'Completed', requires_approval: 'Needs approval', declined: 'Declined', moved: 'Moved', pending_move: 'Move requested' };
   const danger = status === 'declined' || status === 'inactive';
-  const pending = status === 'requires_approval';
-  return <View style={[styles.badge, danger && styles.badgeDanger, pending && styles.badgePending]}><View style={[styles.dot, danger && styles.dotDanger, pending && styles.dotPending]} /><Text style={[styles.badgeText, danger && styles.badgeDangerText, pending && styles.badgePendingText]}>{label[status] || status}</Text></View>;
+  const pending = status === 'requires_approval' || status === 'pending_move';
+  const neutral = status === 'moved';
+  return <View style={[styles.badge, danger && styles.badgeDanger, pending && styles.badgePending, neutral && styles.badgeNeutral]}><View style={[styles.dot, danger && styles.dotDanger, pending && styles.dotPending, neutral && styles.dotNeutral]} /><Text style={[styles.badgeText, danger && styles.badgeDangerText, pending && styles.badgePendingText, neutral && styles.badgeNeutralText]}>{label[status] || status}</Text></View>;
 }
 
 export function Empty({ title, text }: { title: string; text: string }) {
@@ -49,7 +50,7 @@ const styles = StyleSheet.create({
   buttonText: { color: '#fff', fontSize: 14, fontWeight: '700' }, secondaryButton: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#dcd3e9' }, secondaryText: { color: colors.purple }, smallButton: { minHeight: 36, paddingVertical: 8, paddingHorizontal: 13 }, disabled: { opacity: 0.45 }, pressed: { opacity: 0.78 },
   field: { gap: 7 }, label: { color: '#6f6379', fontSize: 13, fontWeight: '600' }, input: { minHeight: 48, borderWidth: 1, borderColor: '#e5dfeb', borderRadius: 10, paddingHorizontal: 14, backgroundColor: '#fff', color: colors.ink, fontSize: 16 },
   badge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.successBg, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 99 },
-  badgeText: { color: colors.success, fontSize: 11, fontWeight: '700' }, dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.success }, badgeDanger: { backgroundColor: colors.dangerBg }, badgeDangerText: { color: colors.danger }, dotDanger: { backgroundColor: colors.danger }, badgePending: { backgroundColor: '#f7f0dc' }, badgePendingText: { color: '#9a7c35' }, dotPending: { backgroundColor: '#9a7c35' },
+  badgeText: { color: colors.success, fontSize: 11, fontWeight: '700' }, dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.success }, badgeDanger: { backgroundColor: colors.dangerBg }, badgeDangerText: { color: colors.danger }, dotDanger: { backgroundColor: colors.danger }, badgePending: { backgroundColor: '#f7f0dc' }, badgePendingText: { color: '#9a7c35' }, dotPending: { backgroundColor: '#9a7c35' }, badgeNeutral: { backgroundColor: '#eff0f4' }, badgeNeutralText: { color: '#6f7486' }, dotNeutral: { backgroundColor: '#6f7486' },
   empty: { alignItems: 'center', paddingVertical: 30, gap: 7 }, emptyTitle: { color: colors.ink, fontSize: 16, fontWeight: '700' },
   loading: { flex: 1, backgroundColor: colors.canvas, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 20 }, wordmark: { color: colors.ink, fontSize: 38, fontWeight: '900', letterSpacing: -2 }, errorText: { color: colors.danger, textAlign: 'center', lineHeight: 21 },
 });

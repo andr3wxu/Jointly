@@ -35,11 +35,13 @@ Use the same Stripe sandbox/account as the API key. Keep the listener running. C
 
 ## Groups, cards and rules
 
-- **Groups → New group:** name a group and select existing synthetic members. Each group has its own wallet, contributions, payments, rules, and one card for each member.
+- **Groups → New group:** name a group, pick a card colour and select existing synthetic members. Each group has its own wallet, contributions, payments, rules, and one card for each member.
+- **Card look:** every card has a pattern from its group type (trip, home, everyday), a colour from a palette of eight, and the group name, so colour is never the only signal. The suggested colour is the one the group’s members see least across their other groups. The owner can change it later under **Group → Overview → Card colour**; everyone in the group sees the same card.
 - **Cards:** only your cards across groups appear. Choose a default, deactivate/reactivate a card, or simulate a payment. Deactivating the default selects another active personal card when possible. The default is selected when you open Cards.
 - **Contribute:** choose the wallet and an amount. Your identity is fixed by the server; contributions cannot be attributed to another member through the form or request body.
 - **Group → Spending rules:** the owner sets per-payment, per-member daily, and whole-wallet daily caps, allowed categories, and an optional approval threshold. Other members can read the rules.
 - **Group → Activity:** shared purchase history shows the spender, amount, merchant, and status, without other members’ card identifiers. Owners review payments requiring approval here. Pending and declined payments do not debit the wallet. Approval rechecks the card, balance, category, and all hard limits.
+- **Wrong card:** on a completed card payment you made, choose **Wrong card** and pick another of your groups. The owner of the original group approves or declines the move in Activity. Approval rechecks the target group’s allowed categories and wallet balance, then moves the payment: it stops counting against the original wallet and is debited from the target. Both groups show “Moved from …” with who approved it. Only the spender can ask, only the original owner can decide, and a payment can be moved once.
 
 Amounts are stored in integer cents. Daily limits use each group’s configured timezone (Asia/Hong_Kong by default). Payments and approvals are serialized to prevent simultaneous payments from overdrawing a wallet. Approval does not reserve funds; the wallet can change before a payment is reviewed.
 
@@ -47,7 +49,7 @@ This remains a local demo with a server-selected identity, defaulting to Helen Y
 
 ## Existing data
 
-The first API restart migrates `data/jointly.json` to the multi-group schema, preserves existing balances and card history, and saves the original as `data/jointly.json.pre-groups.backup`. Existing users keep their existing group; use New group to add more. Fresh installations include two sample groups. Historical expenses without a spender remain unattributed instead of being assigned to a guessed member. Legacy text timestamps are imported at migration time and retained in `legacyTimeLabel`.
+The first API restart migrates `data/jointly.json` to the multi-group schema, preserves existing balances and card history, and saves the original as `data/jointly.json.pre-groups.backup`. Ledgers from the previous multi-group version (schema 2) are upgraded to schema 3, which gives each group a card colour (keeping its current look where possible) and leaves balances, cards and payments unchanged; the original is saved as `data/jointly.json.pre-v3.backup`. Existing users keep their existing group; use New group to add more. Fresh installations include two sample groups. Historical expenses without a spender remain unattributed instead of being assigned to a guessed member. Legacy text timestamps are imported at migration time and retained in `legacyTimeLabel`.
 
 The data directory, backups, and `.env` are ignored by Git. `JOINTLY_DATA_FILE` can point to a separate ledger for development.
 
@@ -65,4 +67,4 @@ Browser checks use installed Google Chrome, temporary localhost servers, and dis
 
 ## Hosted preview
 
-The existing private Site is a browser demo built with `JOINTLY_STATIC_PREVIEW=1`. It shares the same domain rules but keeps synthetic data in browser localStorage (`jointly-wallet-demo-v2`). It is separate from your local ledger and does not connect to the local Stripe backend. Stripe test Checkout remains available in the local app. A normal `npm run build` produces the API-connected frontend.
+The existing private Site is a browser demo built with `JOINTLY_STATIC_PREVIEW=1`. It shares the same domain rules but keeps synthetic data in browser localStorage (`jointly-wallet-demo-v3`). It is separate from your local ledger and does not connect to the local Stripe backend. Stripe test Checkout remains available in the local app. A normal `npm run build` produces the API-connected frontend.

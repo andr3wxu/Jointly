@@ -1,6 +1,6 @@
 import express from 'express';
 import Stripe from 'stripe';
-import { AppError, amountToCents, findGroup, snapshot, createGroup, updateRules, updateCard, addContribution, simulatePayment, decidePayment } from '../shared/model.js';
+import { AppError, amountToCents, findGroup, snapshot, createGroup, updateGroup, colorSuggestion, updateRules, updateCard, addContribution, simulatePayment, decidePayment, requestCorrection, decideCorrection } from '../shared/model.js';
 
 export function createApp({ repository, currentUserId = 'helen', secretKey = '', webhookSecret = '', appUrl = 'http://localhost:5173', mobileAppUrl = 'jointly://checkout-result', stripeClient } = {}) {
   // This app intentionally runs against sandbox keys only.
@@ -47,12 +47,19 @@ export function createApp({ repository, currentUserId = 'helen', secretKey = '',
   app.get('/api/app', (req, res) => res.json(stateFor(req)));
   app.get('/api/config', (_req, res) => res.json({ stripeConfigured: Boolean(stripe), webhookConfigured: Boolean(webhookSecret), checkoutReady: Boolean(stripe && webhookSecret), identityMode: 'local-demo' }));
   app.post('/api/groups', change((state, req) => createGroup(state, req.userId, req.body), 201));
+  app.get('/api/groups/suggested-color', (req, res) => res.json(colorSuggestion(repository.read(), req.userId, String(req.query.memberIds || '').split(',').filter(Boolean))));
+  app.patch('/api/groups/:groupId', change((state, req) => updateGroup(state, req.userId, req.params.groupId, req.body)));
   app.patch('/api/groups/:groupId/rules', change((state, req) => updateRules(state, req.userId, req.params.groupId, req.body)));
   app.patch('/api/cards/:cardId', change((state, req) => updateCard(state, req.userId, req.params.cardId, req.body)));
   app.post('/api/card-payments', change((state, req) => simulatePayment(state, req.userId, req.body), 201));
   app.post('/api/card-payments/:paymentId/decision', change((state, req) => {
     const payment = decidePayment(state, req.userId, req.params.paymentId, req.body.decision);
     return { status: payment.status, reason: payment.reason }; // Never return another person's cardId.
+  }));
+  app.post('/api/card-payments/:paymentId/correction', change((state, req) => requestCorrection(state, req.userId, req.params.paymentId, req.body), 201));
+  app.post('/api/card-payments/:paymentId/correction/decision', change((state, req) => {
+    const correction = decideCorrection(state, req.userId, req.params.paymentId, req.body.decision);
+    return { status: correction.status, reason: correction.reason };
   }));
   app.post('/api/contributions', change((state, req) => addContribution(state, req.userId, req.body.groupId, amountToCents(req.body.amount)), 201));
 

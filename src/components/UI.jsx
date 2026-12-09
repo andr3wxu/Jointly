@@ -16,14 +16,17 @@ export function Icon({ name, size = 20, ...props }) {
     check: <path d="m5 12 4 4L19 6" />,
     lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 5v2" /></>,
     up: <path d="m5 12 7-7 7 7m-7-7v15" />,
+    flag: <path d="M5 21V4m0 0h11l-2 4 2 4H5" />,
+    swap: <path d="M4 8h13l-3-3m6 11H7l3 3" />,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name] || paths.wallet}</svg>;
 }
 export function Avatar({ user }) { return <span className={`avatar ${user.tone || 'lilac'}`} aria-label={user.name}>{user.initial || user.name?.[0]}</span>; }
 export function Status({ status }) {
-  const labels = { active: 'Active', inactive: 'Inactive', captured: 'Completed', requires_approval: 'Needs approval', declined: 'Declined' };
+  const labels = { active: 'Active', inactive: 'Inactive', captured: 'Completed', requires_approval: 'Needs approval', declined: 'Declined', moved: 'Moved', pending_move: 'Move requested' };
   return <span className={`badge ${status}`}><i />{labels[status] || status}</span>;
 }
 export function Heading({ eyebrow, title, text, action }) { return <div className="page-heading"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1>{title}</h1>{text && <p className="muted">{text}</p>}</div>{action}</div>; }
-export function GroupIcon({ group }) { return <span className={`group-icon ${group.kind}`}><Icon name={group.kind === 'trip' ? 'trip' : group.kind === 'home' ? 'home' : 'groups'} /></span>; }
+export const kindIcon = kind => kind === 'trip' ? 'trip' : kind === 'home' ? 'home' : 'groups';
+export function GroupIcon({ group }) { return <span className={`group-icon ${group.kind} color-${group.color}`}><Icon name={kindIcon(group.kind)} /></span>; }
 export function Empty({ title, children }) { return <div className="empty"><Icon name="wallet" size={30} /><h3>{title}</h3><p>{children}</p></div>; }

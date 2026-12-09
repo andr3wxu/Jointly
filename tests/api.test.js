@@ -93,3 +93,26 @@ test('live keys do not enable Checkout', async t => {
   assert.equal((await request('/config')).data.checkoutReady, false);
   assert.equal((await request('/stripe/contribution-checkout', { groupId: 'japan-2027', amount: '10' })).status, 409);
 });
+test('card colours and wrong-card moves use the server identity and never leak card details', async t => {
+  const { request, repository } = await setup(t);
+  assert.equal((await request('/groups/home-together', { color: 'coral' }, 'PATCH')).status, 403);
+  assert.equal((await request('/groups/japan-2027', { color: 'neon' }, 'PATCH')).status, 422);
+  let response = await request('/groups/japan-2027', { color: 'teal', userId: 'andrew' }, 'PATCH');
+  assert.equal(response.status, 200);
+  assert.equal(response.data.app.cards.find(card => card.groupId === 'japan-2027').color, 'teal');
+  assert.deepEqual((await request('/groups/suggested-color?memberIds=aurora')).data, { color: 'lilac' }); // Japan is teal now.
+  assert.equal((await request('/groups/suggested-color?memberIds=nobody')).status, 422);
+  // Helen cannot move Andrew's payment, even by claiming to be him.
+  assert.equal((await request('/card-payments/grocery-run/correction', { toGroupId: 'japan-2027', userId: 'andrew', requestedBy: 'andrew' })).status, 403);
+  response = await request('/card-payments/grocery-run/correction/decision', { decision: 'approve' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.data.result, { status: 'approved' });
+  assert.equal(JSON.stringify(response.data).includes('japan-andrew'), false);
+  const moved = response.data.app.payments.find(item => item.id === 'grocery-run');
+  assert.deepEqual([moved.groupId, moved.movedFrom.groupName], ['home-together', 'Japan 2027']);
+  assert.equal(repository.read().payments.find(item => item.id === 'grocery-run').cardId, 'japan-andrew');
+  assert.equal((await request('/card-payments/grocery-run/correction/decision', { decision: 'approve' })).status, 409);
+  response = await request('/card-payments/sushi/correction', { toGroupId: 'home-together' });
+  assert.equal(response.status, 201);
+  assert.equal(repository.read().payments.find(item => item.id === 'sushi').correction.requestedBy, 'helen');
+});

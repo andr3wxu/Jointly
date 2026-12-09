@@ -4,8 +4,8 @@ import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createSeed } from '../shared/seed.js';
-import { snapshot, createGroup, updateCard, updateRules, simulatePayment, decidePayment, addContribution, amountToCents, DEFAULT_RULES } from '../shared/model.js';
-import { openStore, migrateLegacy } from '../server/store.js';
+import { snapshot, createGroup, updateGroup, updateCard, updateRules, simulatePayment, decidePayment, addContribution, amountToCents, suggestColor, requestCorrection, decideCorrection, COLOR_IDS, DEFAULT_RULES } from '../shared/model.js';
+import { openStore, migrate } from '../server/store.js';
 
 const today = '2026-11-04T03:00:00Z';
 const fresh = () => { const state = createSeed(today); state.payments = []; return state; };
@@ -119,7 +119,8 @@ test('legacy migration preserves balances and uncertain spenders, backs up data,
   const restarted = await openStore(file);
   assert.equal(restarted.read().groups.length, 2);
   assert.deepEqual(JSON.parse(await readFile(`${file}.pre-groups.backup`)), legacy);
-  assert.equal(migrateLegacy(restarted.read()).schemaVersion, 2);
+  assert.equal(migrate(restarted.read()).schemaVersion, 3);
+  assert.equal(restarted.read().groups[0].color, 'lilac');
 });
 test('serialized writes prevent concurrent overspending, roll back failures and refuse corrupt data', async t => {
   const directory = await mkdtemp(path.join(tmpdir(), 'jointly-store-'));
@@ -136,4 +137,90 @@ test('serialized writes prevent concurrent overspending, roll back failures and 
   await writeFile(file, 'broken json');
   await assert.rejects(openStore(file));
   assert.equal(await readFile(file, 'utf8'), 'broken json');
+});
+
+test('card colours: suggestion avoids colours the members already see, owner can change it', () => {
+  const state = fresh();
+  assert.deepEqual(snapshot(state).groups.map(item => item.color), ['lilac', 'sage']);
+  assert.equal(suggestColor(state, ['helen']), 'ocean');
+  assert.equal(suggestColor(state, ['aurora']), 'sage'); // Aurora only sees Japan's lilac card.
+  const solo = createGroup(state, 'aurora', { name: 'Aurora solo' }, today);
+  assert.equal(solo.color, 'sage');
+  assert.equal(createGroup(state, 'helen', { name: 'Chosen', color: 'coral' }, today).color, 'coral');
+  assert.equal(createGroup(state, 'helen', { name: 'Fallback', color: 'neon' }, today).color, 'ocean');
+  for (let index = 0; index < COLOR_IDS.length; index++) createGroup(state, 'jessica', { name: `Many ${index}` }, today);
+  assert.ok(COLOR_IDS.includes(suggestColor(state, ['jessica'])));
+  assert.equal(snapshot(state).cards.find(card => card.groupId === 'japan-2027').color, 'lilac');
+  updateGroup(state, 'helen', 'japan-2027', { color: 'teal' });
+  assert.equal(group(state).color, 'teal');
+  assert.throws(() => updateGroup(state, 'helen', 'japan-2027', { color: 'neon' }), { status: 422 });
+  assert.throws(() => updateGroup(state, 'helen', 'home-together', { color: 'amber' }), { status: 403 });
+  assert.throws(() => updateGroup(state, 'helen', solo.id, { color: 'amber' }), { status: 404 });
+});
+test('wrong-card moves: spender requests, original owner decides, money moves once', () => {
+  const state = fresh();
+  const payment = pay(state, '30', { category: 'Groceries' }, 'andrew');
+  const japanBefore = group(state).balanceCents;
+  const homeBefore = group(state, 'home-together').balanceCents;
+  assert.throws(() => requestCorrection(state, 'helen', payment.id, { toGroupId: 'home-together' }), { status: 403 });
+  assert.throws(() => requestCorrection(state, 'andrew', payment.id, { toGroupId: 'japan-2027' }), { status: 422 });
+  assert.throws(() => requestCorrection(state, 'aurora', payment.id, { toGroupId: 'home-together' }), { status: 403 });
+  assert.throws(() => requestCorrection(state, 'andrew', 'missing', { toGroupId: 'home-together' }), { status: 404 });
+  requestCorrection(state, 'andrew', payment.id, { toGroupId: 'home-together' }, today);
+  assert.throws(() => requestCorrection(state, 'andrew', payment.id, { toGroupId: 'home-together' }), { status: 409 });
+  assert.equal(group(state).pendingCount, 1);
+  assert.throws(() => decideCorrection(state, 'andrew', payment.id, 'approve'), { status: 403 });
+  assert.throws(() => decideCorrection(state, 'jessica', payment.id, 'approve'), { status: 403 }); // Target owner can't decide.
+  // Other members see the request without Andrew's card details.
+  const shared = snapshot(state, 'helen', today).payments.find(item => item.id === payment.id);
+  assert.equal(shared.correction.toGroupName, 'Home together');
+  assert.equal(shared.cardId, undefined); assert.equal(JSON.stringify(shared).includes('japan-andrew'), false);
+  assert.equal(decideCorrection(state, 'helen', payment.id, 'approve', today).status, 'approved');
+  assert.equal(group(state).balanceCents, japanBefore + 3000);
+  assert.equal(group(state, 'home-together').balanceCents, homeBefore - 3000);
+  const moved = snapshot(state, 'helen', today).payments.find(item => item.id === payment.id);
+  assert.deepEqual([moved.groupId, moved.movedFrom.groupName, moved.movedFrom.approvedByName], ['home-together', 'Japan 2027', 'Helen Yin']);
+  // Japan-only members still see where it went; the payment can't move again.
+  assert.equal(snapshot(state, 'aurora', today).payments.find(item => item.id === payment.id).movedFrom.groupId, 'japan-2027');
+  assert.equal(snapshot(state, 'andrew', today).payments.find(item => item.id === payment.id).canFlag, false);
+  assert.throws(() => requestCorrection(state, 'andrew', payment.id, { toGroupId: 'japan-2027' }), { message: /already been moved/ });
+  assert.throws(() => decideCorrection(state, 'jessica', payment.id, 'approve'), { status: 409 });
+});
+test('wrong-card moves are declined when the target wallet or rules cannot take them', () => {
+  const state = fresh();
+  limits(state, {});
+  const meal = pay(state, '30', {}, 'helen');
+  requestCorrection(state, 'helen', meal.id, { toGroupId: 'home-together' }, today);
+  assert.deepEqual(decideCorrection(state, 'helen', meal.id, 'approve', today), { ...meal.correction, status: 'declined', reason: 'Meals isn’t allowed in Home together.' });
+  assert.equal(state.payments.find(item => item.id === meal.id).groupId, 'japan-2027');
+  const big = pay(state, '700', { category: 'Groceries' }, 'helen');
+  requestCorrection(state, 'helen', big.id, { toGroupId: 'home-together' }, today); // Re-requesting after a decline is allowed.
+  assert.equal(decideCorrection(state, 'helen', big.id, 'approve', today).reason, 'Home together’s wallet can’t cover this payment.');
+  requestCorrection(state, 'helen', big.id, { toGroupId: 'home-together' }, today);
+  assert.equal(decideCorrection(state, 'helen', big.id, 'decline', today).reason, 'Declined by the group owner.');
+  const declined = pay(state, '2000', {}, 'helen');
+  assert.equal(declined.status, 'declined');
+  assert.throws(() => requestCorrection(state, 'helen', declined.id, { toGroupId: 'home-together' }), { status: 409 });
+});
+test('v2 ledgers migrate to v3 with a backup, distinct colours and unchanged money', async t => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'jointly-v3-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const file = path.join(directory, 'ledger.json');
+  const v2 = createSeed(today);
+  v2.schemaVersion = 2; delete v2.settlements;
+  for (const item of v2.groups) delete item.color;
+  v2.groups.push({ ...v2.groups[0], id: 'japan-2028', name: 'Japan 2028', memberIds: ['helen', 'andrew'] });
+  await writeFile(file, JSON.stringify(v2));
+  const before = snapshot(v2, 'helen', today);
+  const repo = await openStore(file);
+  assert.deepEqual(JSON.parse(await readFile(`${file}.pre-v3.backup`)), v2);
+  const after = snapshot(repo.read(), 'helen', today);
+  assert.equal(repo.read().schemaVersion, 3);
+  assert.deepEqual(repo.read().settlements, []);
+  assert.deepEqual(after.groups.map(item => item.color), ['lilac', 'sage', 'ocean']);
+  assert.deepEqual(after.groups.map(item => item.balanceCents), before.groups.map(item => item.balanceCents));
+  assert.deepEqual(repo.read().cards, v2.cards);
+  assert.deepEqual(repo.read().payments, v2.payments);
+  const restarted = await openStore(file);
+  assert.deepEqual(restarted.read(), repo.read());
 });

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import CardFace from '../components/CardFace.jsx';
 import ActivityFeed from '../components/ActivityFeed.jsx';
-import { Heading, Icon, Status, Empty } from '../components/UI.jsx';
+import { Heading, Icon, Status, Empty, kindIcon } from '../components/UI.jsx';
 import { money } from '../lib/api.js';
 import { CATEGORIES } from '../../shared/model.js';
 
@@ -25,7 +25,7 @@ export default function CardsPage({ data, cardId, setCardId, mutate, busy, navig
   return <>
     <Heading eyebrow="PERSONAL PORTFOLIO" title="Your cards" text="Your own card for every shared wallet." />
     {!card ? <Empty title="Your first card awaits">Create a group to get your own simulated card.</Empty> : <>
-      <div ref={choices} className="card-choices" aria-label="Choose your card">{data.cards.map(item => <button key={item.id} className={`card-choice ${card.id === item.id ? 'selected' : ''}`} aria-pressed={card.id === item.id} onClick={() => select(item.id)}><span className={`mini-plastic ${item.kind}`}><Icon name="cards" size={18} /></span><span><strong>{item.groupName}</strong><small>•••• {item.last4} · {item.status === 'active' ? 'Active' : 'Inactive'}</small></span>{item.isDefault && <Icon name="star" size={16} />}</button>)}</div>
+      <div ref={choices} className="card-choices" aria-label="Choose your card">{data.cards.map(item => <button key={item.id} className={`card-choice ${card.id === item.id ? 'selected' : ''}`} aria-pressed={card.id === item.id} onClick={() => select(item.id)}><span className={`mini-plastic ${item.kind} color-${item.color}`}><Icon name={kindIcon(item.kind)} size={16} /></span><span><strong>{item.groupName}</strong><small>•••• {item.last4} · {item.status === 'active' ? 'Active' : 'Inactive'}</small></span>{item.isDefault && <Icon name="star" size={16} />}</button>)}</div>
       <div className="two-column cards-layout">
         <div>
           <CardFace card={card} />

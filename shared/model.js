@@ -1,4 +1,11 @@
 export const CATEGORIES = ['Meals', 'Transit', 'Lodging', 'Activities', 'Groceries', 'Other'];
+// Card colours. Each group's card also carries a pattern from its kind and its name, so colour is never the only signal.
+export const GROUP_COLORS = [
+  { id: 'lilac', label: 'Lilac' }, { id: 'sage', label: 'Sage' }, { id: 'ocean', label: 'Ocean' }, { id: 'coral', label: 'Coral' },
+  { id: 'amber', label: 'Amber' }, { id: 'rose', label: 'Rose' }, { id: 'teal', label: 'Teal' }, { id: 'slate', label: 'Slate' },
+];
+export const COLOR_IDS = GROUP_COLORS.map(color => color.id);
+export const KIND_COLORS = { trip: 'lilac', home: 'sage', everyday: 'ocean' };
 export const DEFAULT_RULES = {
   transactionLimitCents: 100000,
   dailyMemberLimitCents: 150000,
@@ -31,6 +38,17 @@ export function ownCard(state, userId, cardId) {
   findGroup(state, userId, card.groupId);
   return card;
 }
+// The colour least used across every group the given members already belong to; ties follow palette order.
+export function suggestColor(state, memberIds) {
+  const usage = Object.fromEntries(COLOR_IDS.map(color => [color, 0]));
+  for (const group of state.groups) if (group.memberIds.some(memberId => memberIds.includes(memberId)) && usage[group.color] !== undefined) usage[group.color]++;
+  return COLOR_IDS.reduce((best, color) => usage[color] < usage[best] ? color : best, COLOR_IDS[0]);
+}
+export function colorSuggestion(state, userId, memberIds) {
+  const invited = Array.isArray(memberIds) ? memberIds : [];
+  requireThat(invited.every(value => state.users.some(user => user.id === value)), 'Choose existing demo members.');
+  return { color: suggestColor(state, [...new Set([userId, ...invited])]) };
+}
 function wallet(state, groupId) {
   const contributions = state.contributions.filter(item => item.groupId === groupId);
   const captured = state.payments.filter(item => item.groupId === groupId && item.status === 'captured');
@@ -61,7 +79,9 @@ export function createGroup(state, userId, input, now = new Date().toISOString()
   const invited = Array.isArray(input.memberIds) ? input.memberIds : [];
   requireThat(invited.every(value => state.users.some(user => user.id === value)), 'Choose existing demo members.');
   const groupId = id();
-  const group = { id: groupId, name, kind: ['trip', 'home', 'everyday'].includes(input.kind) ? input.kind : 'trip', currency: 'usd', timezone: 'Asia/Hong_Kong', ownerId: userId, memberIds: [...new Set([userId, ...invited])], rules: structuredClone(DEFAULT_RULES), createdAt: now };
+  const memberIds = [...new Set([userId, ...invited])];
+  const color = COLOR_IDS.includes(input.color) ? input.color : suggestColor(state, memberIds);
+  const group = { id: groupId, name, kind: ['trip', 'home', 'everyday'].includes(input.kind) ? input.kind : 'trip', color, currency: 'usd', timezone: 'Asia/Hong_Kong', ownerId: userId, memberIds, rules: structuredClone(DEFAULT_RULES), createdAt: now };
   state.groups.push(group);
   for (const memberId of group.memberIds) {
     const card = { id: id(), userId: memberId, groupId, last4: String(1000 + Math.floor(Math.random() * 9000)), status: 'active' };
@@ -69,6 +89,13 @@ export function createGroup(state, userId, input, now = new Date().toISOString()
     const user = state.users.find(item => item.id === memberId);
     if (!user.defaultCardId) user.defaultCardId = card.id;
   }
+  return group;
+}
+export function updateGroup(state, userId, groupId, input) {
+  const group = findGroup(state, userId, groupId);
+  requireThat(group.ownerId === userId, 'Only the group owner can change the card colour.', 403);
+  requireThat(COLOR_IDS.includes(input?.color), 'Choose one of the card colours.');
+  group.color = input.color;
   return group;
 }
 export function updateRules(state, userId, groupId, input) {
@@ -139,6 +166,43 @@ export function decidePayment(state, userId, paymentId, decision, now = new Date
   if (payment.status === 'captured') payment.capturedAt = now;
   return payment;
 }
+function findPayment(state, userId, paymentId) {
+  const payment = state.payments.find(item => item.id === paymentId);
+  requireThat(payment, 'Payment not found.', 404);
+  findGroup(state, userId, payment.groupId);
+  return payment;
+}
+export function requestCorrection(state, userId, paymentId, input, now = new Date().toISOString()) {
+  const payment = findPayment(state, userId, paymentId);
+  requireThat(payment.userId === userId, 'Only the person who made this payment can move it.', 403);
+  requireThat(payment.source !== 'manual' && payment.status === 'captured', 'Only completed card payments can be moved.', 409);
+  requireThat(!payment.movedFrom, 'This payment has already been moved.', 409);
+  requireThat(payment.correction?.status !== 'pending', 'A move is already waiting for review.', 409);
+  const target = findGroup(state, userId, input?.toGroupId);
+  requireThat(target.id !== payment.groupId, 'Choose a different group.');
+  payment.correction = { toGroupId: target.id, requestedBy: userId, requestedAt: now, status: 'pending' };
+  return payment.correction;
+}
+export function decideCorrection(state, userId, paymentId, decision, now = new Date().toISOString()) {
+  const payment = findPayment(state, userId, paymentId);
+  const group = state.groups.find(item => item.id === payment.groupId);
+  requireThat(payment.correction?.status === 'pending', 'This move has already been resolved.', 409);
+  requireThat(group.ownerId === userId, 'Only this group’s owner can review a move.', 403);
+  requireThat(['approve', 'decline'].includes(decision), 'Choose approve or decline.');
+  const correction = payment.correction;
+  const target = state.groups.find(item => item.id === correction.toGroupId);
+  let reason = decision === 'decline' ? 'Declined by the group owner.' : null;
+  if (!reason && !target) reason = 'That group no longer exists.';
+  else if (!reason && !target.rules.allowedCategories.includes(payment.category)) reason = `${payment.category} isn’t allowed in ${target.name}.`;
+  else if (!reason && payment.amountCents > wallet(state, target.id).balanceCents) reason = `${target.name}’s wallet can’t cover this payment.`;
+  Object.assign(correction, { status: reason ? 'declined' : 'approved', decidedBy: userId, decidedAt: now, ...(reason ? { reason } : {}) });
+  if (!reason) {
+    // The card that was actually used stays on record; only the wallet that pays changes.
+    payment.movedFrom = { groupId: group.id, approvedBy: userId, approvedAt: now };
+    payment.groupId = target.id;
+  }
+  return correction;
+}
 export function snapshot(state, userId = 'helen', now = new Date().toISOString()) {
   const user = state.users.find(item => item.id === userId);
   requireThat(user, 'User not found.', 404);
@@ -151,22 +215,28 @@ export function snapshot(state, userId = 'helen', now = new Date().toISOString()
         return { ...profile(state.users.find(item => item.id === memberId)), contributedCents, role: group.ownerId === memberId ? 'Owner' : 'Member' };
       }),
       myCardId: state.cards.find(item => item.groupId === group.id && item.userId === userId)?.id,
-      pendingCount: state.payments.filter(item => item.groupId === group.id && item.status === 'requires_approval').length,
+      pendingCount: state.payments.filter(item => item.groupId === group.id && (item.status === 'requires_approval' || item.correction?.status === 'pending')).length,
     };
   });
   const groupIds = new Set(groups.map(group => group.id));
   const cards = state.cards.filter(card => card.userId === userId && groupIds.has(card.groupId)).map(card => {
     const group = groups.find(item => item.id === card.groupId);
     const spent = dailySpending(state, group, userId, now);
-    return { ...card, ownerName: user.name, groupName: group.name, kind: group.kind, balanceCents: group.balanceCents,
+    return { ...card, ownerName: user.name, groupName: group.name, kind: group.kind, color: group.color, balanceCents: group.balanceCents,
       isDefault: user.defaultCardId === card.id, spentTodayCents: spent.memberCents,
       availableTodayCents: Math.max(0, Math.min(group.rules.dailyMemberLimitCents - spent.memberCents, group.rules.dailyWalletLimitCents - spent.walletCents, group.balanceCents)),
     };
   });
-  const payments = state.payments.filter(item => groupIds.has(item.groupId)).map(({ cardId, ...payment }) => ({ ...payment,
-    memberName: state.users.find(item => item.id === payment.userId)?.name,
+  const nameOf = memberId => state.users.find(item => item.id === memberId)?.name;
+  const groupNameOf = groupId => state.groups.find(item => item.id === groupId)?.name;
+  // Moved payments stay visible in the group they left, so both groups can show where they went.
+  const payments = state.payments.filter(item => groupIds.has(item.groupId) || groupIds.has(item.movedFrom?.groupId)).map(({ cardId, correction, movedFrom, ...payment }) => ({ ...payment,
+    memberName: nameOf(payment.userId), groupName: groupNameOf(payment.groupId),
     // Shared purchase history never reveals another member's card identifier or digits.
     ...(payment.userId === userId ? { cardId, last4: state.cards.find(item => item.id === cardId)?.last4 } : {}),
+    ...(correction ? { correction: { ...correction, toGroupName: groupNameOf(correction.toGroupId), requestedByName: nameOf(correction.requestedBy), decidedByName: nameOf(correction.decidedBy) } } : {}),
+    ...(movedFrom ? { movedFrom: { ...movedFrom, groupName: groupNameOf(movedFrom.groupId), approvedByName: nameOf(movedFrom.approvedBy) } } : {}),
+    canFlag: payment.userId === userId && payment.source !== 'manual' && payment.status === 'captured' && !movedFrom && correction?.status !== 'pending' && groupIds.has(payment.groupId) && groups.length > 1,
   }));
   const contributions = state.contributions.filter(item => groupIds.has(item.groupId)).map(item => ({ ...item, memberName: state.users.find(user => user.id === item.userId)?.name }));
   return { user: { ...profile(user), defaultCardId: user.defaultCardId }, groups, cards, payments, contributions,

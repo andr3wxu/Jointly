@@ -33,6 +33,10 @@ try {
   await expect(page.getByRole('heading', { name: 'Your cards', exact: true })).toBeVisible();
   await expect(page.locator('.card-face-bottom')).toContainText('Helen Yin');
   await expect(page.locator('.card-choice')).toHaveCount(2);
+  // Seed cards differ by colour and pattern, and each names its group.
+  await expect(page.locator('.card-choice .mini-plastic').nth(0)).toHaveClass(/trip color-lilac/);
+  await expect(page.locator('.card-choice .mini-plastic').nth(1)).toHaveClass(/home color-sage/);
+  await expect(page.locator('.card-face .card-group-name')).toHaveText('Japan 2027');
   await page.screenshot({ path: '/private/tmp/jointly-cards-desktop.png', fullPage: true });
   await nav('Groups');
   await page.getByRole('button', { name: /Home together.*Shared wallet/ }).click();
@@ -43,8 +47,19 @@ try {
   await page.getByRole('button', { name: 'New group', exact: true }).click();
   await page.getByLabel('Group name').fill('Weekend crew');
   await page.getByRole('checkbox', { name: /Andrew Xu/ }).check();
+  // Helen and Andrew already see lilac and sage, so ocean is suggested; the preview follows the choice.
+  await expect(page.getByRole('radio', { name: 'Ocean, suggested' })).toBeChecked();
+  await page.locator('.color-option.color-coral').click();
+  await expect(page.locator('.card-look .card-face')).toHaveClass(/color-coral/);
+  await expect(page.locator('.card-look .card-group-name')).toHaveText('Weekend crew');
+  await page.screenshot({ path: '/private/tmp/jointly-new-group.png', fullPage: true });
   await page.getByRole('button', { name: 'Create group & your card' }).click();
   await expect(page.getByRole('heading', { name: 'Weekend crew', exact: true })).toBeVisible();
+  await expect(page.locator('.wallet-hero')).toHaveClass(/color-coral/);
+  await page.locator('.color-panel .color-option.color-teal').click();
+  await expect(page.getByRole('status')).toContainText('Card colour updated');
+  await expect(page.locator('.wallet-hero')).toHaveClass(/color-teal/);
+  await page.screenshot({ path: '/private/tmp/jointly-group-desktop.png', fullPage: true });
   await page.getByRole('button', { name: 'Contribute', exact: true }).click();
   await expect(page.locator('.contributor')).toContainText('Helen Yin (you)');
   await expect(page.locator('select')).toHaveCount(1); // Group choice only; no contributor impersonation.
@@ -87,6 +102,22 @@ try {
   await nav('Cards');
   await expect(page.locator('.card-group-name')).toHaveText('Weekend crew');
   await expect(page.locator('.wallet-number')).toHaveText('$90.00');
+  await expect(page.locator('.card-face')).toHaveClass(/color-teal/);
+  // Wrong card: Helen moves the coffee to Japan 2027, then approves it as Weekend crew's owner.
+  await page.getByRole('button', { name: 'Wrong card' }).click();
+  await page.getByLabel('Move to').selectOption({ label: 'Japan 2027' });
+  await page.getByRole('button', { name: 'Request move' }).click();
+  await expect(page.getByRole('status')).toContainText('Move sent to Helen Yin for review.');
+  await page.getByRole('button', { name: 'View group', exact: false }).click();
+  await page.locator('.tabs').getByRole('button', { name: 'Activity (1)' }).click();
+  await page.getByRole('button', { name: 'Approve move' }).click();
+  await expect(page.getByRole('status')).toContainText('Moved to Japan 2027.');
+  await expect(page.locator('.activity-list')).toContainText('Moved to Japan 2027');
+  await page.locator('.tabs').getByRole('button', { name: 'Overview' }).click();
+  await expect(page.locator('.wallet-hero > strong')).toHaveText('$100.00');
+  await nav('Activity');
+  await expect(page.locator('.activity-item', { hasText: 'Coffee with friends' }).filter({ hasText: 'Completed' })).toContainText('Moved from Weekend crew');
+  await expect(page.locator('.activity-item', { hasText: 'Lawson grocery run' }).getByRole('button', { name: 'Approve move' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeInViewport();
   await page.screenshot({ path: '/private/tmp/jointly-cards-mobile.png', fullPage: false });
@@ -97,6 +128,15 @@ try {
       const layout = await page.evaluate(() => ({ width: window.innerWidth, documentWidth: document.documentElement.scrollWidth, overflowing: [...document.querySelectorAll('main *')].filter(element => { const rect = element.getBoundingClientRect(); return rect.right > window.innerWidth + 1 && getComputedStyle(element).position !== 'absolute'; }).map(element => ({ tag: element.tagName, class: element.className, right: element.getBoundingClientRect().right })).slice(0, 15) }));
       expect(layout.documentWidth, `${name} at ${width}px: ${JSON.stringify(layout)}`).toBeLessThanOrEqual(layout.width);
     }
+    await nav('Groups');
+    await page.getByRole('button', { name: /Weekend crew.*Shared wallet/ }).click();
+    for (const tab of ['Overview', 'Activity']) {
+      await page.locator('.tabs').getByRole('button', { name: new RegExp(`^${tab}`) }).click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `Group ${tab} at ${width}px`).toBeLessThanOrEqual(width);
+    }
+    await nav('Groups');
+    await page.getByRole('button', { name: 'New group', exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `New group form at ${width}px`).toBeLessThanOrEqual(width);
     await nav('Cards');
     await page.getByRole('button', { name: 'View spending rules', exact: true }).click();
     await expect(page.getByLabel('Maximum per payment')).toBeVisible();
@@ -104,7 +144,7 @@ try {
   }
   expect(failures).toEqual([]);
   console.log(`${staticMode ? 'Static demo' : 'Local API'} browser checks passed: groups, privacy, self-contributions, defaults, activation, rules, payments, persistence, and 390/320px layouts.`);
-  console.log('Screenshots: /private/tmp/jointly-{overview,cards-desktop,rules-desktop,cards-mobile}.png');
+  console.log('Screenshots: /private/tmp/jointly-{overview,cards-desktop,new-group,group-desktop,rules-desktop,cards-mobile}.png');
 } finally {
   await browser?.close();
   if (staticMode && vite) await new Promise(resolve => vite.httpServer.close(resolve));

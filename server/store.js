@@ -1,10 +1,10 @@
 import { mkdir, readFile, writeFile, rename, copyFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_RULES } from '../shared/model.js';
+import { DEFAULT_RULES, COLOR_IDS, KIND_COLORS, suggestColor } from '../shared/model.js';
 import { createSeed } from '../shared/seed.js';
 
 export function migrateLegacy(data, now = new Date().toISOString()) {
-  if (data.schemaVersion === 2) return data;
+  if (data.schemaVersion >= 2) return data;
   if (!data.group || !Array.isArray(data.members)) throw new Error('Unrecognized saved data. Refusing to overwrite it.');
   const groupId = data.group.id || 'japan-2027';
   const ownerId = data.members.find(member => /owner/i.test(member.role))?.id || data.members[0].id;
@@ -27,15 +27,31 @@ export function migrateLegacy(data, now = new Date().toISOString()) {
   return { schemaVersion: 2, users, groups: [group], cards, payments, contributions, checkoutSessions: [], processedStripeSessions: data.processedStripeSessions || [] };
 }
 
+// v2 → v3: every group gets a card colour; existing balances, cards and payments are untouched.
+export function migrateToV3(data) {
+  if (data.schemaVersion >= 3) return data;
+  const groups = [];
+  for (const group of data.groups) {
+    // Keep each card's current look unless a group sharing a member already has that colour.
+    const neighbours = groups.filter(other => other.memberIds.some(memberId => group.memberIds.includes(memberId)));
+    const preferred = KIND_COLORS[group.kind] || COLOR_IDS[0];
+    const color = neighbours.some(other => other.color === preferred) ? suggestColor({ groups: neighbours }, group.memberIds) : preferred;
+    groups.push({ ...group, color });
+  }
+  return { ...data, schemaVersion: 3, groups, settlements: data.settlements || [] };
+}
+export const migrate = data => migrateToV3(migrateLegacy(data));
+
 // Writes are serialized and atomic: an interrupted write cannot truncate the wallet ledger.
 export async function openStore(file = path.resolve('data/jointly.json')) {
   await mkdir(path.dirname(file), { recursive: true });
   let state;
   try {
     const original = JSON.parse(await readFile(file, 'utf8'));
-    state = migrateLegacy(original);
-    if (original.schemaVersion !== 2) {
-      await copyFile(file, `${file}.pre-groups.backup`);
+    state = migrate(original);
+    if (original.schemaVersion !== 3) {
+      // Keep the untouched original next to the ledger before rewriting it.
+      await copyFile(file, original.schemaVersion === 2 ? `${file}.pre-v3.backup` : `${file}.pre-groups.backup`);
       await writeFile(`${file}.tmp`, JSON.stringify(state, null, 2));
       await rename(`${file}.tmp`, file);
     }
