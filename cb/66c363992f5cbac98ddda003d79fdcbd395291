@@ -1,0 +1,192 @@
+mobile/app/contribute.tsx
+  s_acf1eb570cf8ab::t_a07c67d601622d 11,43
+  s_acf1eb570cf8ab::t_086742b433988d 1,21,47
+  s_acf1eb570cf8ab::t_e8b28ba5443264 15,17-19,33,35,37-38
+shared/seed.js
+  s_acf1eb570cf8ab::t_a9994194400678 17,27-30
+  s_acf1eb570cf8ab::t_227bfa10787d53 37
+  s_acf1eb570cf8ab::t_c207c46bdcbc08 40-46
+  s_acf1eb570cf8ab::t_a4d0b026c13c95 10-11,14,18,31-34,47
+  s_acf1eb570cf8ab::t_98fb2a1b2e099f 16
+mobile/app/(tabs)/index.tsx
+  s_acf1eb570cf8ab::t_0192c20490beaa 17
+  s_acf1eb570cf8ab::t_171ec8cd38d8f8 18,25
+mobile/app/groups/[id].tsx
+  s_acf1eb570cf8ab::t_96ecafc6d113f8 24
+  s_acf1eb570cf8ab::t_f0712cd6c7cad4 33,41,44,70,72,77,96-97
+  s_acf1eb570cf8ab::t_4dd79e07d5ba19 63
+  s_acf1eb570cf8ab::t_a07c67d601622d 9
+  s_acf1eb570cf8ab::t_a7929b77219eb9 37
+  s_acf1eb570cf8ab::t_e8b28ba5443264 10,14,25-26,32,36,67-69,71,73-76,78-80,92-93,95
+  s_acf1eb570cf8ab::t_495388ce9378b2 1,34
+  s_acf1eb570cf8ab::t_0c7b53b48d0229 8
+  s_acf1eb570cf8ab::t_ac68dd130ea3f7 51,53,55,57-59
+  s_acf1eb570cf8ab::t_97caf0a1f9314c 35
+  s_acf1eb570cf8ab::t_bac5a94c775a49 4,6,83-91,148
+  s_acf1eb570cf8ab::t_771b7c2db0b8bb 52,54,56,60-62,64-66
+  s_acf1eb570cf8ab::t_ea4e32025c776a 42-43
+  s_acf1eb570cf8ab::t_1a2f33d99c67ee 94
+  s_acf1eb570cf8ab::t_d9f1bd0a07eb00 81-82
+  s_acf1eb570cf8ab::t_7da597e3e01c4c 27,98-130
+  s_acf1eb570cf8ab::t_72046e95bd2fc7 45-50
+mobile/lib/types.ts
+  s_acf1eb570cf8ab::t_e8b28ba5443264 45
+  s_acf1eb570cf8ab::t_c6cd0d2d46c000 16,35-39,46
+  s_acf1eb570cf8ab::t_ac68dd130ea3f7 40-44
+  s_acf1eb570cf8ab::t_708b0d78504559 31-32
+shared/model.js
+  s_acf1eb570cf8ab::t_fd09918cc2b560 53-54,60-62,204-205,265-271,275-276,279-282,288-291,293-296,299-300,308,312,324-334,336-340,343-351,355-356,359,394
+  s_acf1eb570cf8ab::t_92b5af905da642 52,58-59,69,148-170,172-196,219-222,225,388
+  s_acf1eb570cf8ab::t_9ce4b255d8ee79 171,389
+  s_acf1eb570cf8ab::t_4346c4bbcb9f20 272-274,277-278,283-287,297-298
+  s_acf1eb570cf8ab::t_c0a9c555d5ab8d 335,367,393
+  s_acf1eb570cf8ab::t_4319f7223dc846 301-307,309-311,313-323
+  s_acf1eb570cf8ab::t_0e3a9589ec14af 292,341-342
+README.md
+  s_acf1eb570cf8ab::t_e1e7dc462f7653 39
+  s_acf1eb570cf8ab::t_ececfa84234f00 59,77
+  s_acf1eb570cf8ab::t_98fb2a1b2e099f 47-51
+  s_acf1eb570cf8ab::t_cea6ac0ff2a449 46
+  s_acf1eb570cf8ab::t_0f9f47bf5f95c3 45
+mobile/components/ActivityFeed.tsx
+  s_acf1eb570cf8ab::t_e8b28ba5443264 73
+  s_acf1eb570cf8ab::t_c6cd0d2d46c000 7,16,22-24,32,68-72,74-78
+  s_acf1eb570cf8ab::t_2ed0ad152276e7 43-44
+  s_acf1eb570cf8ab::t_708b0d78504559 5,10,15,42,46-48,50,60-62
+  s_acf1eb570cf8ab::t_d0edf794ba23ef 63,79-80
+src/pages/ContributionPage.jsx
+  s_acf1eb570cf8ab::t_a2ce6de29e1298 5-6,11,13-14
+  s_acf1eb570cf8ab::t_1c31e39db0e6f7 10,18
+  s_acf1eb570cf8ab::t_a0f9017ec9967d 19
+src/components/ActivityFeed.jsx
+  s_acf1eb570cf8ab::t_73480b770456ea 2,7,29,32-34,45-47
+  s_acf1eb570cf8ab::t_41e35bfbae6ea1 11,21,51-55,57-61
+  s_acf1eb570cf8ab::t_2ed0ad152276e7 30,36
+  s_acf1eb570cf8ab::t_1c31e39db0e6f7 56
+  s_acf1eb570cf8ab::t_a6cf3869b38667 62
+src/lib/api.js
+  s_acf1eb570cf8ab::t_73480b770456ea 18-19
+src/pages/CardsPage.jsx
+  s_acf1eb570cf8ab::t_a4c7f27b4f3ba3 4,6,13,51-55
+  s_acf1eb570cf8ab::t_2d679e5eb71ed5 12,22,25-26,44
+  s_acf1eb570cf8ab::t_a0f9017ec9967d 7
+src/App.jsx
+  s_acf1eb570cf8ab::t_a2ce6de29e1298 20,53,57,94
+  s_acf1eb570cf8ab::t_1c31e39db0e6f7 56
+tests/browser.mjs
+  s_acf1eb570cf8ab::t_ea4e32025c776a 164,186
+  s_acf1eb570cf8ab::t_0f9f47bf5f95c3 155
+  s_acf1eb570cf8ab::t_2730457606c372 136-149,151-154,156-160,239-242
+  s_acf1eb570cf8ab::t_a07c67d601622d 60-61,81,84,93,95
+  s_acf1eb570cf8ab::t_b2c94cac41a6da 31
+  s_acf1eb570cf8ab::t_d9f1bd0a07eb00 207-215
+  s_acf1eb570cf8ab::t_1fd6e835e68cc3 188-190,192
+  s_acf1eb570cf8ab::t_3835b245c6042b 204-206,216,218
+  s_acf1eb570cf8ab::t_4bca37c0e1c2fe 150
+  s_acf1eb570cf8ab::t_09a324c6f2719a 165
+  s_acf1eb570cf8ab::t_1a2f33d99c67ee 171-173,176,178-180,184-185,187,191,201-203,217,220-221,245
+  s_acf1eb570cf8ab::t_b6d6bdc88da255 161-163,174-175,177,181-183,219,238,244,246,256-257
+  s_acf1eb570cf8ab::t_771b7c2db0b8bb 166-170
+  s_acf1eb570cf8ab::t_09853265c34191 36,40,193-200
+  s_acf1eb570cf8ab::t_c4398ac936e59f 82-83,85-92,94
+  s_acf1eb570cf8ab::t_47c8d0a9200f04 70
+  s_acf1eb570cf8ab::t_9beac1d5fc494f 243
+src/lib/demo.js
+  s_acf1eb570cf8ab::t_f922463c331f34 20-21
+  s_acf1eb570cf8ab::t_1e747bc63f7b90 19
+  s_acf1eb570cf8ab::t_ececfa84234f00 4
+  s_acf1eb570cf8ab::t_c0a9c555d5ab8d 2
+mobile/app/(tabs)/cards.tsx
+  s_acf1eb570cf8ab::t_7e9dac0314d013 9,12,23,54
+  s_acf1eb570cf8ab::t_086742b433988d 22,31-32,35,41
+  s_acf1eb570cf8ab::t_bac5a94c775a49 46-50
+  s_acf1eb570cf8ab::t_a07c67d601622d 8
+tests/model.test.js
+  s_acf1eb570cf8ab::t_a88ee4309fe43d 452-453
+  s_acf1eb570cf8ab::t_7359c18730d9e9 304-312,314-316,319-331,333-391,405-414,416-417,419-421,423,425-426,432,434,436,446,448-451,454-456,465-471
+  s_acf1eb570cf8ab::t_ac68dd130ea3f7 313
+  s_acf1eb570cf8ab::t_8f8b7d0a59fc30 267
+  s_acf1eb570cf8ab::t_c0a9c555d5ab8d 7
+  s_acf1eb570cf8ab::t_9c06315b23e1f5 332
+  s_acf1eb570cf8ab::t_42d1136f4b2cab 228-266,268-303
+  s_acf1eb570cf8ab::t_941f7d11becf4d 317-318,392-396,402-404,422,428-431,437-445
+  s_acf1eb570cf8ab::t_4c451911ad7607 415,418,424,427,433,435
+  s_acf1eb570cf8ab::t_a4d0b026c13c95 137
+  s_acf1eb570cf8ab::t_7ed893455d6409 19,43,145,221,447,457-463
+  s_acf1eb570cf8ab::t_4319f7223dc846 397-401
+  s_acf1eb570cf8ab::t_a43549960239cf 464
+mobile/lib/format.ts
+  s_acf1eb570cf8ab::t_708b0d78504559 10-19
+tests/api.test.js
+  s_acf1eb570cf8ab::t_273fde93feb503 119-144
+  s_acf1eb570cf8ab::t_7ed893455d6409 37
+  s_acf1eb570cf8ab::t_9930277206bcff 145
+  s_acf1eb570cf8ab::t_83f9ed42e24079 146-149,151-160,163-165,171,176
+  s_acf1eb570cf8ab::t_a88ee4309fe43d 150
+  s_acf1eb570cf8ab::t_c0a9c555d5ab8d 161-162,166-170,172-175
+src/pages/GroupsPage.jsx
+  s_acf1eb570cf8ab::t_8d37026b24eb1c 49,69,75
+  s_acf1eb570cf8ab::t_ab37f17e5e13ef 44,66-68,70-74,76-83,86-88
+  s_acf1eb570cf8ab::t_a4c7f27b4f3ba3 2,93-101
+  s_acf1eb570cf8ab::t_a1b26129a37830 45,102-126,128-132
+  s_acf1eb570cf8ab::t_ea4e32025c776a 50-51
+  s_acf1eb570cf8ab::t_72046e95bd2fc7 60-65
+  s_acf1eb570cf8ab::t_96ecafc6d113f8 42
+  s_acf1eb570cf8ab::t_ac68dd130ea3f7 52,54,56,58-59
+  s_acf1eb570cf8ab::t_4bca37c0e1c2fe 127
+  s_acf1eb570cf8ab::t_1e88ff87f75db1 84-85,89-92
+  s_acf1eb570cf8ab::t_771b7c2db0b8bb 53,55,57
+src/pages/HomePage.jsx
+  s_acf1eb570cf8ab::t_0192c20490beaa 10
+  s_acf1eb570cf8ab::t_171ec8cd38d8f8 12
+src/styles.css
+  s_acf1eb570cf8ab::t_771b7c2db0b8bb 265-269
+  s_acf1eb570cf8ab::t_3a474bf1e0ec00 181
+  s_acf1eb570cf8ab::t_1e88ff87f75db1 192-197,200-202
+  s_acf1eb570cf8ab::t_2ed0ad152276e7 186,189-190,206-210,228,416-417
+  s_acf1eb570cf8ab::t_ac68dd130ea3f7 182-184,433
+  s_acf1eb570cf8ab::t_a4c7f27b4f3ba3 198-199,245
+  s_acf1eb570cf8ab::t_171ec8cd38d8f8 73
+  s_acf1eb570cf8ab::t_72046e95bd2fc7 320,436
+  s_acf1eb570cf8ab::t_d7b77c5c70fdd4 185
+  s_acf1eb570cf8ab::t_1c31e39db0e6f7 188,191,203-205,414-415
+  s_acf1eb570cf8ab::t_96ecafc6d113f8 253-254
+  s_acf1eb570cf8ab::t_a0f9017ec9967d 231-232,260
+  s_acf1eb570cf8ab::t_95e4d1855c7e39 187
+  s_acf1eb570cf8ab::t_cea6ac0ff2a449 229
+  s_acf1eb570cf8ab::t_da3e080aa22985 211-217,413,418-420
+  s_acf1eb570cf8ab::t_495388ce9378b2 255-259,432
+mobile/components/Primitives.tsx
+  s_acf1eb570cf8ab::t_bac5a94c775a49 3,44-53
+  s_acf1eb570cf8ab::t_5200ef6eb71092 54
+src/components/UI.jsx
+  s_acf1eb570cf8ab::t_a4c7f27b4f3ba3 1-2,36-44
+  s_acf1eb570cf8ab::t_73480b770456ea 22
+server/app.js
+  s_acf1eb570cf8ab::t_1e747bc63f7b90 69
+  s_acf1eb570cf8ab::t_f922463c331f34 64-68
+  s_acf1eb570cf8ab::t_c0a9c555d5ab8d 3
+dist/index.html
+  s_acf1eb570cf8ab::t_eecffa71526141 14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cb66c363992f5cbac98ddda003d79fdcbd395291",
+  "prompts": {},
+  "humans": {
+    "h_593f74c9cf7d1a": {
+      "author": "jessicaxu0605 <jessicaxu0605@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_acf1eb570cf8ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d62c6e6d-8876-493f-a343-4967a8efaf6e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "jessicaxu0605 <jessicaxu0605@gmail.com>"
+    }
+  }
+}
