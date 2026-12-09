@@ -1,0 +1,23 @@
+server/index.js
+  s_1f59679afb428f::t_2ca40e6a02a40c 12
+src/App.jsx
+  s_1f59679afb428f::t_13ebb0c9b3f719 47,85
+src/styles.css
+  s_1f59679afb428f::t_a5274111a857f8 45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "db017614d3c9c0d1ce71090878f34044c37f8345",
+  "prompts": {},
+  "sessions": {
+    "s_1f59679afb428f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8e570467-f09f-4dd1-a865-316fc6d66c61",
+        "model": "unknown"
+      },
+      "human_author": "jessicaxu0605 <jessicaxu0605@gmail.com>"
+    }
+  }
+}
