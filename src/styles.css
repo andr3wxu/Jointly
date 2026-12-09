@@ -70,6 +70,7 @@ main > section { margin-top: 27px; }
 .home-summary { display: flex; flex-direction: column; padding: 28px 0 0; }
 .summary-amount { display: block; font-size: clamp(36px, 4.3vw, 51px); font-weight: 800; letter-spacing: -2px; margin: 10px 0 8px; }
 .home-summary > p { color: #9792a4; font-size: 12px; }
+.summary-contribute { align-self: stretch; width: 100%; margin-top: 22px; }
 .summary-bottom { display: flex; gap: 28px; padding-top: 31px; }
 .summary-count { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #8e899e; }
 .summary-count svg { color: #9e90bf; }
@@ -177,6 +178,43 @@ form > label, form > .form-grid { margin-bottom: 21px; }
 .move-form { grid-column: 2/-1; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; border-radius: 9px; background: #f9f7fc; }
 .move-form label { flex: 1; min-width: 150px; margin: 0; }
 .badge.moved { color: #6f7486; background: #eff0f4; }
+.balance-lines { border-top: 1px solid #f2eef6; padding-top: 10px; margin: 6px 0 0; }
+.balance-lines > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 12px; }
+.balance-lines dt { color: #7c718b; }
+.balance-lines dd { margin: 0; font-variant-numeric: tabular-nums; }
+.overview-stack { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.settle-summary .settle-position { font-size: 22px; font-weight: 600; color: var(--ink, #3d3349); margin-bottom: 8px; }
+.settle-summary .settle-position.positive { color: #7d9d89; }
+.settle-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid #f2eef6; }
+.settle-line p { font-size: 12px; line-height: 1.6; }
+.settle-line p b { font-weight: 600; }
+.settle-options { margin-top: 18px; }
+dialog.modal { width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 16px; color: var(--ink); box-shadow: 0 24px 60px #2626383d; }
+dialog.modal::backdrop { background: #26263866; }
+.modal-body { padding: 26px; }
+.modal-body h2 { font-size: 20px; margin-bottom: 6px; }
+.modal-body .muted { font-size: 13px; line-height: 1.5; }
+.modal-lines { margin: 18px 0 12px; }
+.modal-card { margin-top: 16px; }
+.modal-card .card-face { max-width: 100%; }
+.modal-lines .total { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 8px; font-weight: 600; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+@media (max-width: 420px) { .modal-actions { flex-direction: column-reverse; } .modal-actions .button { width: 100%; } }
+.settle-direct { margin-top: 18px; }
+.settle-direct h3 { font-size: 12px; font-weight: 600; color: #766681; }
+.settle-direct .settle-line:last-child { border-bottom: 0; }
+.settle-note { display: flex; gap: 10px; align-items: flex-start; color: #6d5f80; }
+.split-details { margin-bottom: 4px; font-size: 12px; }
+.split-details summary { cursor: pointer; font-weight: 600; color: #766681; padding: 6px 0; }
+.split-details summary span { font-weight: 400; color: #8a7f98; margin-left: 6px; }
+.split-details .fine-print { margin-top: 4px; }
+.manual-expense-form { background: #faf8fc; border: 1px solid #eee8f4; border-radius: 12px; padding: 20px; margin-bottom: 26px; }
+.manual-expense-form > .muted { font-size: 12px; margin-bottom: 20px; line-height: 1.6; }
+.manual-expense-form fieldset { margin-bottom: 14px; }
+.manual-expense-form legend { margin-bottom: 4px; }
+.manual-expense-form .fine-print { margin-bottom: 16px; }
+.split-options { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .activity-symbol svg { width: 16px; }
 .activity-description strong { display: block; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
 .activity-description > span { display: block; color: #a196ac; font-size: 10px; margin-top: 4px; }
@@ -187,10 +225,11 @@ form > label, form > .form-grid { margin-bottom: 21px; }
 .activity-reason { grid-column: 2/-1; font-size: 10px; color: #af8384; }
 .review-actions { grid-column: 2/-1; display: flex; gap: 8px; align-items: center; margin-top: 3px; }
 .review-actions > span { color: #a093ae; font-size: 10px; margin-right: auto; }
-.tabs { display: flex; gap: 28px; border-bottom: 1px solid #e8e2ef; margin-bottom: 24px; }
-.tabs button { border: 0; background: none; color: #a094ad; padding: 0 0 13px; font-size: 12px; border-bottom: 2px solid transparent; }
+.tabs { display: flex; gap: 28px; border-bottom: 1px solid #e8e2ef; margin-bottom: 24px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.tabs button { flex-shrink: 0; border: 0; background: none; color: #a094ad; padding: 0 0 13px; font-size: 12px; border-bottom: 2px solid transparent; }
 .tabs button.selected { color: var(--purple); border-bottom-color: var(--purple); }
-.wallet-hero { background: var(--group-soft, #eee8f8); border: 1px solid var(--group-line, #e1d9ef); padding: 28px; border-radius: 14px; }
+/* The wallet is the group's shared money, so it keeps Jointly's purple rather than a group's card colour. */
+.wallet-hero { background: #eee8f8; border: 1px solid #e1d9ef; padding: 28px; border-radius: 14px; }
 .color-options { display: flex; flex-wrap: wrap; gap: 10px; }
 .color-option { position: relative; display: inline-flex; padding: 3px; border: 2px solid transparent; border-radius: 50%; cursor: pointer; }
 .color-option input { position: absolute; opacity: 0; pointer-events: none; }
@@ -203,6 +242,7 @@ fieldset:disabled .color-option { cursor: default; }
 .card-look { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,390px); gap: 24px; align-items: center; margin-bottom: 21px; }
 .card-look legend { margin-bottom: 10px; }
 .card-look fieldset, .color-panel fieldset { margin-bottom: 0; }
+.color-panel { margin-top: 18px; }
 .color-panel .muted { margin-bottom: 14px; }
 .card-look .card-face { box-shadow: 0 8px 18px -12px #3b2f5080; }
 .wallet-hero > strong { display: block; font-size: 43px; font-weight: 600; letter-spacing: -1.5px; margin: 9px 0; }
@@ -210,13 +250,23 @@ fieldset:disabled .color-option { cursor: default; }
 .wallet-hero > .group-icon { margin-bottom: 19px; background: #ffffff7d; }
 .wallet-hero > h2 { margin-bottom: 25px; }
 .wallet-hero .button { margin-top: 25px; }
-.wallet-stats { display: flex; gap: 40px; border-top: 1px solid var(--group-line, #d9cfe5); margin-top: 25px; padding-top: 20px; }
-.wallet-stats span { display: block; font-size: 10px; color: #a294b3; }
-.wallet-stats b { display: block; font-size: 14px; margin-top: 6px; font-weight: 500; }
+.wallet-hero .hero-actions { display: inline-flex; flex-direction: column; gap: 10px; margin-top: 25px; }
+.wallet-hero .hero-actions .button { margin-top: 0; }
+.wallet-breakdown { margin-top: 14px; }
+.wallet-breakdown summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; font-size: 11px; font-weight: 500; color: #7c718b; padding: 4px 0; }
+.wallet-breakdown summary::-webkit-details-marker { display: none; }
+.wallet-breakdown summary::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.wallet-breakdown[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+.wallet-stats { border-top-color: #d9cfe5; margin: 12px 0 0; }
 .member-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #f3eff7; }
 .member-row strong { font-size: 11px; font-weight: 500; }
 .member-row small { display: block; font-size: 9px; color: #a69bb4; margin-top: 4px; }
 .member-row > b { margin-left: auto; font-size: 11px; font-weight: 500; }
+.member-balance > summary { cursor: pointer; list-style: none; }
+.member-balance > summary::-webkit-details-marker { display: none; }
+.member-balance > summary::after { content: ''; flex-shrink: 0; width: 6px; height: 6px; margin: 0 2px 3px 4px; border-right: 1.5px solid #a69bb4; border-bottom: 1.5px solid #a69bb4; transform: rotate(45deg); }
+.member-balance[open] > summary::after { margin-bottom: -3px; transform: rotate(-135deg); }
+.member-balance > .balance-lines { margin: 0 0 4px 44px; padding: 6px 0 8px; border-top: 0; border-bottom: 1px solid #f3eff7; }
 .fine-print { font-size: 10px; color: #a195af; line-height: 1.7; margin-top: 16px; }
 .balance-comparison { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 20px; }
 .balance-comparison > div { flex: 1; min-width: 110px; padding: 13px; border-radius: 8px; background: #f9f7fc; }
@@ -267,7 +317,7 @@ legend { padding: 0; font-size: 12px; font-weight: 600; color: #766681; margin-b
 .rule-hint p, label small, .fine-print, .activity-description > span,
 .group-tile > p, .group-tile-footer > span, .card-choice small,
 .card-wallet-info .metrics span, .contribution-note p, .contributor small,
-.activity-description small, .wallet-hero > p, .wallet-stats span { color: #7c718b; }
+.activity-description small, .wallet-hero > p { color: #7c718b; }
 .rule-hint p, label small, .fine-print { font-size: 11px; }
 .badge { font-size: 10px; }
 
@@ -360,6 +410,14 @@ legend { padding: 0; font-size: 12px; font-weight: 600; color: #766681; margin-b
   .rules-form .shield-symbol { display: none; }
   .activity-note, .move-form label { font-size: 12px; }
   .contact-options { grid-template-columns: 1fr; }
+  .manual-expense-form { padding: 16px; }
+  .settle-line p { font-size: 14px; }
+  .settle-direct h3 { font-size: 14px; }
+  .split-details { font-size: 13px; }
+  .tabs { gap: 22px; }
+  .manual-expense-form > .muted { font-size: 13px; }
+  .manual-expense-form .form-grid { grid-template-columns: 1fr; }
+  .form-actions .button { flex: 1; }
   .tabs { gap: 23px; }
   .tabs button { font-size: 13px; }
   .filter-label { flex-direction: row; align-items: center; gap: 12px; width: 100%; font-size: 13px; }
@@ -371,9 +429,11 @@ legend { padding: 0; font-size: 12px; font-weight: 600; color: #766681; margin-b
   /* Larger supporting text on phones; 16px inputs stop iOS zooming on focus. */
   input, select { font-size: 16px; }
   label, .button.small, .back-link, .summary-count, .default-control, .card-wallet-info .muted, .payment-outcome p,
+  .wallet-breakdown summary { font-size: 13px; }
+  .balance-lines > div { font-size: 14px; }
   .wallet-hero > p, .member-row strong, .member-row > b, .check-option, .amount-options button, .contribution-note p { font-size: 13px; }
   .group-tile > p, .privacy-note p, .card-choice small, label small, .rule-hint p, .rule-hint .text-button, .fine-print,
-  .wallet-stats span, .balance-comparison span, .contributor small { font-size: 12px; }
+  .balance-comparison span, .contributor small { font-size: 12px; }
   .default-control small, .subtle-tag, .member-row small, .divider, .currency-label, .count, .check-option .avatar { font-size: 12px; }
   .avatar-stack .avatar, .privacy-note .avatar { font-size: 10px; }
 }

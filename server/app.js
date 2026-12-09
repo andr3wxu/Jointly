@@ -1,6 +1,6 @@
 import express from 'express';
 import Stripe from 'stripe';
-import { AppError, amountToCents, findGroup, snapshot, createGroup, updateGroup, colorSuggestion, updateRules, updateCard, addContribution, simulatePayment, decidePayment, requestCorrection, decideCorrection } from '../shared/model.js';
+import { AppError, amountToCents, findGroup, snapshot, createGroup, updateGroup, colorSuggestion, updateRules, updateCard, addContribution, simulatePayment, decidePayment, requestCorrection, decideCorrection, addManualExpense, deleteManualExpense, recordSettlement } from '../shared/model.js';
 
 export function createApp({ repository, currentUserId = 'helen', secretKey = '', webhookSecret = '', appUrl = 'http://localhost:5173', mobileAppUrl = 'jointly://checkout-result', stripeClient } = {}) {
   // This app intentionally runs against sandbox keys only.
@@ -61,6 +61,12 @@ export function createApp({ repository, currentUserId = 'helen', secretKey = '',
     const correction = decideCorrection(state, req.userId, req.params.paymentId, req.body.decision);
     return { status: correction.status, reason: correction.reason };
   }));
+  app.post('/api/groups/:groupId/manual-expenses', change((state, req) => {
+    const payment = addManualExpense(state, req.userId, req.params.groupId, req.body);
+    return { id: payment.id, status: payment.status, amountCents: payment.amountCents, merchant: payment.merchant };
+  }, 201));
+  app.delete('/api/manual-expenses/:paymentId', change((state, req) => deleteManualExpense(state, req.userId, req.params.paymentId)));
+  app.post('/api/groups/:groupId/settlements', change((state, req) => recordSettlement(state, req.userId, req.params.groupId, req.body), 201));
   app.post('/api/contributions', change((state, req) => addContribution(state, req.userId, req.body.groupId, amountToCents(req.body.amount)), 201));
 
   app.post('/api/stripe/contribution-checkout', async (req, res) => {

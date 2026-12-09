@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Heading, Icon, Avatar, GroupIcon } from '../components/UI.jsx';
+import { Heading, Icon, Avatar, GroupIcon, Modal } from '../components/UI.jsx';
 import ActivityFeed from '../components/ActivityFeed.jsx';
 import CardFace from '../components/CardFace.jsx';
 import { api, money } from '../lib/api.js';
@@ -39,16 +39,96 @@ export function GroupsPage({ data, navigate, mutate, busy }) {
 
 export function GroupDetail({ data, group, navigate, mutate, busy, initialTab = 'overview' }) {
   const [tab, setTab] = useState(initialTab);
-  return <><button className="back-link" onClick={() => navigate('groups')}><Icon name="back" size={16} />All groups</button><Heading eyebrow="SHARED WALLET" title={group.name} text={`${group.members.length} members · Managed by ${group.ownerName}`} action={<button className="button" onClick={() => navigate('fund', group.id)}><Icon name="plus" size={17} />Contribute</button>} />
+  return <><button className="back-link" onClick={() => navigate('groups')}><Icon name="back" size={16} />All groups</button><Heading eyebrow="SHARED WALLET" title={group.name} text={`${group.members.length} members · Managed by ${group.ownerName}`} />
     <div className="tabs" aria-label="Group sections">{['overview', 'activity', 'rules'].map(item => <button key={item} className={tab === item ? 'selected' : ''} onClick={() => setTab(item)}>{item === 'rules' ? 'Spending rules' : item === 'overview' ? 'Overview' : `Activity${group.pendingCount ? ` (${group.pendingCount})` : ''}`}</button>)}</div>
-    {tab === 'overview' && <div className="two-column"><div className={`wallet-hero color-${group.color}`}><span className="eyebrow">AVAILABLE IN WALLET</span><strong>{money(group.balanceCents)}</strong><p>Shared money for your shared plans.</p><div className="wallet-stats"><div><span>Contributed</span><b>{money(group.contributedCents)}</b></div><div><span>Spent</span><b>{money(group.spentCents)}</b></div></div><button className="button light" onClick={() => navigate('cards', group.myCardId)}>Use your group card<Icon name="arrow" size={16} /></button></div><section className="panel"><div className="section-heading"><h2>Members & contributions</h2></div>{group.members.map(member => <div className="member-row" key={member.id}><Avatar user={member} /><div><strong>{member.name}{member.id === data.user.id ? ' (you)' : ''}</strong><small>{member.role}</small></div><b>{money(member.contributedCents)}</b></div>)}<p className="fine-print">Contribution history is shared. Each member’s card stays private.</p></section><section className="panel span-two color-panel"><fieldset disabled={!group.canManage || busy}><legend>Card colour</legend><p className="muted">{group.canManage ? 'Everyone in this group sees this colour on their card.' : `Only ${group.ownerName}, the group owner, can change it.`}</p><ColorPicker name={`color-${group.id}`} value={group.color} onChange={value => mutate(`/groups/${group.id}`, { color: value }, 'Card colour updated.', 'PATCH')} /></fieldset></section><section className="panel span-two"><div className="section-heading"><h2>Contribution balance</h2><span className="muted">Equal target · {money(Math.round(group.contributedCents / group.members.length))} each</span></div><p className="muted">A comparison of contributions so far; these figures are not repayments or refunds.</p><div className="balance-comparison">{group.members.map((member, index) => {
-      const target = Math.floor(group.contributedCents / group.members.length) + (index < group.contributedCents % group.members.length ? 1 : 0);
-      const gap = member.contributedCents - target;
-      return <div key={member.id}><span>{member.name.split(' ')[0]}</span><b>{gap === 0 ? 'Even' : `${money(Math.abs(gap))} ${gap > 0 ? 'above' : 'below'}`}</b></div>;
-    })}</div></section></div>}
-    {tab === 'activity' && <section className="panel"><ActivityFeed data={data} groupId={group.id} mutate={mutate} busy={busy} /></section>}
+    {tab === 'overview' && <div className="two-column"><div className="overview-stack"><div className={`wallet-hero`}><span className="eyebrow">AVAILABLE IN WALLET</span><strong>{money(group.balanceCents)}</strong><details className="wallet-breakdown"><summary>Wallet breakdown</summary><dl className="balance-lines wallet-stats">{walletLines(group).map(([label, cents]) => <div key={label}><dt>{label}</dt><dd>{signed(cents)}</dd></div>)}</dl></details><div className="hero-actions"><button className="button" onClick={() => navigate('cards', group.myCardId)}>Use your card<Icon name="arrow" size={16} /></button><button className="button light" onClick={() => navigate('fund', group.id)}><Icon name="plus" size={16} />Contribute</button></div></div><BalanceCard data={data} group={group} navigate={navigate} mutate={mutate} busy={busy} /></div><section className="panel"><div className="section-heading"><h2>Members & balances</h2></div>{group.members.map(member => { const position = group.settlement.members.find(item => item.userId === member.id); const you = member.id === data.user.id; return <details className="member-balance" key={member.id}><summary className="member-row"><Avatar user={member} /><div><strong>{member.name}{you ? ' (you)' : ''}</strong><small>{member.role}</small></div><b className={position?.outstandingCents > 0 ? 'positive' : ''}>{signed(position?.outstandingCents || 0)}</b></summary>{position && <dl className="balance-lines">{balanceLines(position, you).map(([label, cents]) => <div key={label}><dt>{label}</dt><dd>{signed(cents)}</dd></div>)}</dl>}</details>; })}</section></div>}
+    {tab === 'activity' && <GroupActivity data={data} group={group} mutate={mutate} busy={busy} />}
     {tab === 'rules' && <RulesEditor key={`${group.id}-${JSON.stringify(group.rules)}`} group={group} mutate={mutate} busy={busy} />}
   </>;
+}
+const firstName = name => name?.split(' ')[0];
+// A signed balance: + paid in more than your share, − less. Avoids "owed", which reads as Jointly owing you.
+const signed = cents => cents > 0 ? `+${money(cents)}` : cents < 0 ? `−${money(-cents)}` : money(0);
+// How a member's balance adds up. Cash expenses never touch the wallet, so they get their own line.
+const balanceLines = (member, you = true) => [
+  ['Contributed', member.contributedCents],
+  [`Spent (${you ? 'your' : 'their'} share)`, -member.spentCents],
+  ...(member.manualCents ? [['Paid outside the card', member.manualCents]] : []),
+  ...(member.paidBackCents ? [[`Paid back to ${you ? 'you' : 'them'}`, -member.paidBackCents]] : []),
+  ...(member.directCents ? [['Settled directly', member.directCents]] : []),
+];
+// The wallet balance as a sum: what came in, what the cards spent, what Settle up returned.
+const walletLines = group => [
+  ['Total contributed', group.contributedCents],
+  ['Total spent', -group.spentCents],
+  ...(group.paidOutCents ? [['Paid back', -group.paidOutCents]] : []),
+];
+// Your balance, how it adds up, and what you can do to bring it to zero.
+function BalanceCard({ data, group, navigate, mutate, busy }) {
+  const [confirming, setConfirming] = useState(false);
+  const me = data.user.id;
+  const plan = group.settlement;
+  const mine = plan.members.find(member => member.userId === me);
+  const closeOut = plan.payouts.find(line => line.toUserId === me);
+  const owing = plan.transfers.filter(line => line.fromUserId === me);
+  const owedBy = plan.transfers.filter(line => line.toUserId === me);
+  const record = (line, message) => mutate(`/groups/${group.id}/settlements`, { fromUserId: line.fromUserId, toUserId: line.toUserId, amountCents: line.amountCents }, message);
+  return <section className="panel settle-summary"><div className="section-heading"><h2>Your balance</h2></div>
+    <p className={`settle-position ${mine.outstandingCents > 0 ? 'positive' : ''}`}>{signed(mine.outstandingCents)}</p>
+    <dl className="balance-lines">{balanceLines(mine).map(([label, cents]) => <div key={label}><dt>{label}</dt><dd>{signed(cents)}</dd></div>)}</dl>
+    {mine.outstandingCents < 0 && <div className="settle-options">
+      <button className="button" disabled={busy} onClick={() => navigate('fund', group.id, 'overview', { amountCents: -mine.outstandingCents })}>Top up {money(-mine.outstandingCents)} to settle<Icon name="arrow" size={16} /></button>
+      {owing.length > 0 && <div className="settle-direct"><h3>Or pay people directly</h3>{owing.map(line => <div className="settle-line" key={line.toUserId}><p>You owe <strong>{firstName(line.toName)}</strong> <b>{money(line.amountCents)}</b></p><button className="button small secondary" disabled={busy} onClick={() => record(line, `Marked ${money(line.amountCents)} to ${firstName(line.toName)} as paid.`)}>Mark as paid directly</button></div>)}</div>}
+    </div>}
+    {mine.outstandingCents > 0 && <div className="settle-options">
+      {closeOut && <button className="button" disabled={busy} onClick={() => setConfirming(true)}>Close out {money(closeOut.amountCents)}<Icon name="arrow" size={16} /></button>}
+      {closeOut && confirming && <CloseOutDialog group={group} balanceCents={mine.outstandingCents} line={closeOut} busy={busy} onCancel={() => setConfirming(false)} onConfirm={async () => { if (await record(closeOut, `Closed out ${money(closeOut.amountCents)}.`)) setConfirming(false); }} />}
+      {owedBy.length > 0 && <div className="settle-direct"><h3>{closeOut ? 'The rest is owed to you directly' : 'Owed to you directly'}</h3>{owedBy.map(line => <div className="settle-line" key={line.fromUserId}><p><strong>{firstName(line.fromName)}</strong> owes you <b>{money(line.amountCents)}</b></p><button className="button small secondary" disabled={busy} onClick={() => record(line, `Marked ${money(line.amountCents)} from ${firstName(line.fromName)} as paid.`)}>Mark as paid</button></div>)}</div>}
+    </div>}
+  </section>;
+}
+// Confirming a close-out: what the wallet refunds, and what (if anything) is left to settle directly.
+function CloseOutDialog({ group, balanceCents, line, busy, onCancel, onConfirm }) {
+  const restCents = balanceCents - line.amountCents;
+  return <Modal title="Close out your balance" onCancel={onCancel} actions={<><button className="button secondary" onClick={onCancel}>Cancel</button><button className="button" disabled={busy} onClick={onConfirm}>Refund {money(line.amountCents)}</button></>}>
+    <p className="muted">The {group.name} wallet refunds your share of what’s left in it.</p>
+    <dl className="balance-lines modal-lines">
+      <div><dt>Your balance</dt><dd>{signed(balanceCents)}</dd></div>
+      <div><dt>Refunded from the wallet</dt><dd>−{money(line.amountCents)}</dd></div>
+      <div className="total"><dt>{restCents ? 'Still owed to you directly' : 'Balance after'}</dt><dd>{signed(restCents)}</dd></div>
+    </dl>
+    <p className="fine-print">In this demo, no money moves. The refund is recorded in Activity.</p>
+  </Modal>;
+}
+function GroupActivity({ data, group, mutate, busy }) {
+  const [adding, setAdding] = useState(false);
+  return <section className="panel"><div className="section-heading"><h2>Activity</h2><button className="text-button" onClick={() => setAdding(!adding)} aria-expanded={adding}><Icon name={adding ? 'back' : 'plus'} size={14} />{adding ? 'Close' : 'Add expense'}</button></div>
+    {adding && <ManualExpenseForm group={group} mutate={mutate} busy={busy} onDone={() => setAdding(false)} />}
+    <ActivityFeed data={data} groupId={group.id} mutate={mutate} busy={busy} />
+  </section>;
+}
+// The calendar day in the group's timezone, matching how the server checks "not in the future".
+const groupToday = group => new Intl.DateTimeFormat('en-CA', { timeZone: group.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+function ManualExpenseForm({ group, mutate, busy, onDone }) {
+  const allowed = group.rules.allowedCategories;
+  const today = groupToday(group);
+  const [form, setForm] = useState({ merchant: '', amount: '', category: allowed[0] || '', date: today, note: '', splitWith: group.members.map(member => member.id) });
+  async function submit(event) {
+    event.preventDefault();
+    const result = await mutate(`/groups/${group.id}/manual-expenses`, form, result => result.status === 'requires_approval' ? `Sent to ${group.ownerName} for approval.` : 'Expense added. The wallet balance is unchanged.');
+    if (result) onDone();
+  }
+  const toggle = (memberId, checked) => setForm({ ...form, splitWith: checked ? [...form.splitWith, memberId] : form.splitWith.filter(value => value !== memberId) });
+  if (!allowed.length) return <p className="inline-note">{group.name} doesn’t allow any spending categories right now.</p>;
+  return <form className="manual-expense-form" onSubmit={submit} aria-label="Add expense">
+    <p className="muted">For something you paid outside your {group.name} card, like cash or a personal card. It’s recorded for the group and doesn’t change the wallet balance.</p>
+    <div className="form-grid"><label>Merchant<input required maxLength={80} placeholder="e.g. Taxi from the station" value={form.merchant} onChange={event => setForm({ ...form, merchant: event.target.value })} /></label><label>Amount (USD)<input required type="number" min="0.01" step="0.01" placeholder="0.00" value={form.amount} onChange={event => setForm({ ...form, amount: event.target.value })} /></label></div>
+    <div className="form-grid"><label>Category<select value={form.category} onChange={event => setForm({ ...form, category: event.target.value })}>{allowed.map(item => <option key={item}>{item}</option>)}</select></label><label>Date<input required type="date" max={today} value={form.date} onChange={event => setForm({ ...form, date: event.target.value })} /></label></div>
+    <label>Note (optional)<input maxLength={200} placeholder="What was it for?" value={form.note} onChange={event => setForm({ ...form, note: event.target.value })} /></label>
+    <fieldset><legend>Split with</legend><div className="split-options">{group.members.map(member => <label className="check-option" key={member.id}><input type="checkbox" checked={form.splitWith.includes(member.id)} onChange={event => toggle(member.id, event.target.checked)} /><Avatar user={member} /><span>{member.name.split(' ')[0]}</span></label>)}</div></fieldset>
+    {group.rules.approvalThresholdCents !== null && <p className="fine-print">Expenses of {money(group.rules.approvalThresholdCents)} or more need {group.ownerName}’s approval.</p>}
+    <div className="form-actions"><button type="button" className="button secondary" onClick={onDone}>Cancel</button><button className="button" disabled={busy || !form.splitWith.length}>{busy ? 'Saving…' : 'Add expense'}<Icon name="check" size={17} /></button></div>
+  </form>;
 }
 function RulesEditor({ group, mutate, busy }) {
   const [form, setForm] = useState({

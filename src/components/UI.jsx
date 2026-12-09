@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 export function Icon({ name, size = 20, ...props }) {
   const paths = {
     home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" /></>,
@@ -17,6 +19,7 @@ export function Icon({ name, size = 20, ...props }) {
     lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 5v2" /></>,
     up: <path d="m5 12 7-7 7 7m-7-7v15" />,
     flag: <path d="M5 21V4m0 0h11l-2 4 2 4H5" />,
+    receipt: <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z" /><path d="M9 8h6M9 12h6" /></>,
     swap: <path d="M4 8h13l-3-3m6 11H7l3 3" />,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name] || paths.wallet}</svg>;
@@ -30,3 +33,12 @@ export function Heading({ eyebrow, title, text, action }) { return <div classNam
 export const kindIcon = kind => kind === 'trip' ? 'trip' : kind === 'home' ? 'home' : 'groups';
 export function GroupIcon({ group }) { return <span className={`group-icon ${group.kind} color-${group.color}`}><Icon name={kindIcon(group.kind)} /></span>; }
 export function Empty({ title, children }) { return <div className="empty"><Icon name="wallet" size={30} /><h3>{title}</h3><p>{children}</p></div>; }
+
+// A confirmation dialog. Native <dialog> traps focus; Esc and clicking the backdrop cancel.
+export function Modal({ title, children, actions, onCancel }) {
+  const ref = useRef(null);
+  useEffect(() => { const dialog = ref.current; dialog.showModal(); return () => dialog.close(); }, []);
+  return <dialog ref={ref} className="modal" aria-label={title} onCancel={event => { event.preventDefault(); onCancel(); }} onClick={event => { if (event.target === ref.current) onCancel(); }}>
+    <div className="modal-body"><h2>{title}</h2>{children}<div className="modal-actions">{actions}</div></div>
+  </dialog>;
+}

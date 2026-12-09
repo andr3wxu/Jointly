@@ -34,7 +34,7 @@ test('API ignores forged identities and denies foreign cards, groups and owner a
   assert.equal((await request('/contributions', { groupId: foreign.id, amount: '1' })).status, 404);
   const app = (await request('/app')).data;
   assert.equal(app.groups.some(item => item.id === foreign.id), false);
-  assert.deepEqual(app.cards.map(card => card.userId), ['helen', 'helen']);
+  assert.deepEqual(app.cards.map(card => card.userId), ['helen', 'helen', 'helen']);
   assert.equal((await request('/contributions', { groupId: 'japan-2027', amount: '1' }, 'POST', { Origin: 'https://unrelated.example' })).status, 403);
 });
 test('group creation and card controls persist through API responses', async t => {
@@ -115,4 +115,62 @@ test('card colours and wrong-card moves use the server identity and never leak c
   response = await request('/card-payments/sushi/correction', { toGroupId: 'home-together' });
   assert.equal(response.status, 201);
   assert.equal(repository.read().payments.find(item => item.id === 'sushi').correction.requestedBy, 'helen');
+});
+test('manual expense routes take the payer from the server and guard deletes', async t => {
+  const { request, repository } = await setup(t);
+  const balance = async () => (await request('/app')).data.groups.find(item => item.id === 'japan-2027').balanceCents;
+  const before = await balance();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong' }).format(new Date());
+  let response = await request('/groups/japan-2027/manual-expenses', { merchant: 'Cash ramen', amount: '18.50', category: 'Meals', date: today, paidByUserId: 'andrew', userId: 'andrew', memberId: 'andrew' });
+  assert.equal(response.status, 201);
+  assert.deepEqual(Object.keys(response.data.result).sort(), ['amountCents', 'id', 'merchant', 'status']);
+  const id = response.data.result.id;
+  const stored = repository.read().payments.find(item => item.id === id);
+  assert.deepEqual([stored.userId, stored.paidByUserId, stored.source, stored.cardId], ['helen', 'helen', 'manual', null]);
+  assert.equal(await balance(), before);
+  assert.equal((await request('/groups/home-together/manual-expenses', { merchant: 'Takeaway', amount: '5', category: 'Meals', date: today })).status, 422);
+  const foreign = await repository.change(state => createGroup(state, 'andrew', { name: 'Private group', memberIds: ['aurora'] }));
+  assert.equal((await request(`/groups/${foreign.id}/manual-expenses`, { merchant: 'Cafe', amount: '5', category: 'Meals', date: today })).status, 404);
+  // Aurora's seeded cash taxi: Helen owns Japan 2027, so she may delete it; Jessica's group is another matter.
+  assert.equal((await request('/manual-expenses/cash-taxi', {}, 'DELETE', { Origin: 'https://unrelated.example' })).status, 403);
+  assert.ok(repository.read().payments.some(item => item.id === 'cash-taxi'));
+  assert.equal((await request('/manual-expenses/hardware-store', {}, 'DELETE')).status, 403); // Andrew's, in Jessica's group
+  assert.equal((await request('/manual-expenses/sushi', {}, 'DELETE')).status, 409);
+  assert.equal((await request('/manual-expenses/nope', {}, 'DELETE')).status, 404);
+  response = await request(`/manual-expenses/${id}`, {}, 'DELETE');
+  assert.equal(response.status, 200);
+  assert.equal(response.data.app.payments.some(item => item.id === id), false);
+  assert.equal((await request('/manual-expenses/cash-taxi', {}, 'DELETE')).status, 200);
+});
+test('settle-up routes act as the server identity; members close out their own balance, parties record transfers', async t => {
+  const { request, repository } = await setup(t);
+  const home = async () => (await request('/app')).data.groups.find(item => item.id === 'home-together');
+  let plan = (await home()).settlement;
+  assert.deepEqual(plan.transfers.map(line => [line.fromUserId, line.toUserId, line.amountCents]), [['helen', 'andrew', 4078], ['helen', 'jessica', 2077]]);
+  // Helen can't close out Jessica's balance, even by claiming to be Jessica.
+  assert.equal((await request('/groups/home-together/settlements', { fromUserId: null, toUserId: 'jessica', amountCents: 4590, userId: 'jessica', recordedBy: 'jessica' })).status, 403);
+  assert.equal((await request('/groups/home-together/settlements', { fromUserId: 'helen', toUserId: 'andrew', amountCents: 4000 })).status, 409);
+  assert.equal((await request('/groups/home-together/settlements', { fromUserId: 'helen', toUserId: 'andrew', amountCents: 4078 }, 'POST', { Origin: 'https://unrelated.example' })).status, 403);
+  const foreign = await repository.change(state => createGroup(state, 'andrew', { name: 'Private group', memberIds: ['aurora'] }));
+  assert.equal((await request(`/groups/${foreign.id}/settlements`, { fromUserId: 'aurora', toUserId: 'andrew', amountCents: 1 })).status, 404);
+  const response = await request('/groups/home-together/settlements', { fromUserId: 'helen', toUserId: 'andrew', amountCents: 4078, recordedBy: 'andrew' });
+  assert.equal(response.status, 201);
+  assert.deepEqual([response.data.result.kind, response.data.result.recordedBy], ['transfer', 'helen']);
+  plan = response.data.app.groups.find(item => item.id === 'home-together').settlement;
+  assert.deepEqual(plan.transfers.map(line => [line.fromUserId, line.toUserId, line.amountCents]), [['helen', 'jessica', 2077]]);
+});
+test('a signed Stripe test contribution of a negative balance tops you up to zero, with no webhook changes', async t => {
+  const secret = 'whsec_jointly_fixture_only';
+  let checkoutInput;
+  const stripeClient = { webhooks: Stripe.webhooks, checkout: { sessions: { create: async input => { checkoutInput = input; return { id: 'cs_settle', url: 'https://checkout.stripe.com/fixture', livemode: false }; } } } };
+  const { request } = await setup(t, { stripeClient, webhookSecret: secret });
+  const helen = async () => (await request('/app')).data.groups.find(item => item.id === 'home-together').settlement.members.find(member => member.userId === 'helen');
+  assert.equal((await helen()).outstandingCents, -6155);
+  assert.equal((await request('/stripe/contribution-checkout', { groupId: 'home-together', amount: '61.55' })).status, 201);
+  const payload = JSON.stringify({ id: 'evt_settle', type: 'checkout.session.completed', livemode: false, data: { object: { id: 'cs_settle', livemode: false, payment_status: 'paid', currency: 'usd', amount_total: 6155, metadata: checkoutInput.metadata } } });
+  assert.equal((await request('/stripe/webhook', payload, 'POST', { 'stripe-signature': Stripe.webhooks.generateTestHeaderString({ payload, secret }) })).status, 200);
+  assert.equal((await helen()).outstandingCents, 0);
+  const plan = (await request('/app')).data.groups.find(item => item.id === 'home-together').settlement;
+  // Jessica and Andrew can now close out their whole balances from the wallet.
+  assert.deepEqual([plan.transfers, plan.payouts.map(line => [line.toUserId, line.amountCents])], [[], [['jessica', 6667], ['andrew', 5488]]]);
 });

@@ -1,7 +1,7 @@
 import { createSeed } from '../../shared/seed.js';
-import { snapshot, createGroup, updateGroup, colorSuggestion, updateCard, updateRules, addContribution, amountToCents, simulatePayment, decidePayment, requestCorrection, decideCorrection } from '../../shared/model.js';
+import { snapshot, createGroup, updateGroup, colorSuggestion, updateCard, updateRules, addContribution, amountToCents, simulatePayment, decidePayment, requestCorrection, decideCorrection, addManualExpense, deleteManualExpense, recordSettlement } from '../../shared/model.js';
 
-const key = 'jointly-wallet-demo-v3';
+const key = 'jointly-wallet-demo-v4';
 function read() {
   try { const saved = JSON.parse(localStorage.getItem(key)); if (saved?.schemaVersion === 3) return saved; } catch {}
   const state = createSeed();
@@ -16,6 +16,9 @@ export async function demoApi(path, body) {
   let result;
   if (path === '/groups') result = createGroup(state, 'helen', body);
   else if (/^\/groups\/[^/]+\/rules$/.test(path)) result = updateRules(state, 'helen', path.split('/')[2], body);
+  else if (/^\/groups\/[^/]+\/settlements$/.test(path)) result = recordSettlement(state, 'helen', path.split('/')[2], body);
+  else if (/^\/groups\/[^/]+\/manual-expenses$/.test(path)) { const payment = addManualExpense(state, 'helen', path.split('/')[2], body); result = { id: payment.id, status: payment.status, amountCents: payment.amountCents, merchant: payment.merchant }; }
+  else if (/^\/manual-expenses\/[^/]+$/.test(path)) result = deleteManualExpense(state, 'helen', path.split('/')[2]);
   else if (/^\/groups\/[^/]+$/.test(path)) result = updateGroup(state, 'helen', path.split('/')[2], body);
   else if (/^\/card-payments\/[^/]+\/correction$/.test(path)) result = requestCorrection(state, 'helen', path.split('/')[2], body);
   else if (/^\/card-payments\/[^/]+\/correction\/decision$/.test(path)) { const correction = decideCorrection(state, 'helen', path.split('/')[2], body.decision); result = { status: correction.status, reason: correction.reason }; }

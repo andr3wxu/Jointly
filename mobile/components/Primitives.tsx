@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { colors, shadow } from '@/lib/theme';
 import type { User } from '@/lib/types';
 
@@ -40,6 +40,17 @@ export function Empty({ title, text }: { title: string; text: string }) {
 export function LoadingState({ error, retry }: { error?: string; retry: () => void }) {
   return <View style={styles.loading}><Text style={styles.wordmark}>jointly<Text style={{ color: colors.purple }}>•</Text></Text>{error ? <><Text style={styles.errorText}>{error}</Text><Button title="Try again" onPress={retry} /></> : <><ActivityIndicator color={colors.purple} /><Text style={styles.muted}>Opening your wallets…</Text></>}</View>;
 }
+
+// A centred confirmation dialog. Tapping the backdrop or the Android back button cancels.
+export function ConfirmModal({ visible, title, children, confirmTitle, onConfirm, onCancel, busy }: { visible: boolean; title: string; children?: ReactNode; confirmTitle: string; onConfirm: () => void; onCancel: () => void; busy?: boolean }) {
+  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Pressable style={modalStyles.backdrop} onPress={onCancel}><Pressable style={modalStyles.sheet} onPress={() => {}} accessibilityViewIsModal>
+      <Text style={modalStyles.title}>{title}</Text>{children}
+      <View style={modalStyles.buttons}><Button disabled={busy} title={confirmTitle} onPress={onConfirm} /><Button secondary title="Cancel" onPress={onCancel} /></View>
+    </Pressable></Pressable>
+  </Modal>;
+}
+const modalStyles = StyleSheet.create({ backdrop: { flex: 1, backgroundColor: '#26263866', justifyContent: 'center', padding: 20 }, sheet: { backgroundColor: '#fff', borderRadius: 16, padding: 22, gap: 8 }, title: { color: colors.ink, fontSize: 17, fontWeight: '800', marginBottom: 2 }, buttons: { gap: 10, marginTop: 14 } });
 
 const styles = StyleSheet.create({
   heading: { gap: 16, marginBottom: 24 }, headingCopy: { gap: 5 }, eyebrow: { color: '#858199', fontSize: 11, fontWeight: '700', letterSpacing: 1.6 },

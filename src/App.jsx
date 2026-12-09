@@ -17,6 +17,7 @@ export default function App() {
   const [groupId, setGroupId] = useState(initialQuery.get('group'));
   const [cardId, setCardId] = useState(null);
   const [groupTab, setGroupTab] = useState('overview');
+  const [settle, setSettle] = useState(null);
   const [activityGroup, setActivityGroup] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -49,9 +50,11 @@ export default function App() {
   }, []);
   useEffect(() => { if (notice) { const timeout = setTimeout(() => setNotice(''), 7000); return () => clearTimeout(timeout); } }, [notice]);
 
-  function navigate(next, id, tab = 'overview') {
+  function navigate(next, id, tab = 'overview', settleWith = null) {
     setPage(next); setError('');
     setGroupTab(tab);
+    // Topping up to settle locks the contribution form to one group and the exact amount you owe.
+    setSettle(next === 'fund' ? settleWith : null);
     if (next === 'cards') setCardId(id || null);
     else if (id) setGroupId(id);
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -88,7 +91,7 @@ export default function App() {
         {page === 'cards' && <CardsPage {...props} cardId={cardId} setCardId={setCardId} />}
         {page === 'groups' && <GroupsPage {...props} />}
         {page === 'group' && group && <GroupDetail {...props} key={`${group.id}-${groupTab}`} group={group} initialTab={groupTab} />}
-        {page === 'fund' && group && <ContributionPage {...props} config={config} groupId={group.id} setGroupId={setGroupId} checkout={checkout} />}
+        {page === 'fund' && group && <ContributionPage {...props} key={settle ? `settle-${settle.amountCents}` : 'fund'} settle={settle} config={config} groupId={group.id} setGroupId={setGroupId} checkout={checkout} />}
         {page === 'activity' && <><Heading eyebrow="THE SHARED PICTURE" title="Activity" text="Contributions and payments across your group wallets." action={<label className="filter-label">Group<select value={activityGroup} onChange={event => setActivityGroup(event.target.value)}><option value="">All groups</option>{data.groups.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>} /><section className="panel"><ActivityFeed {...props} groupId={activityGroup || undefined} /></section></>}
       </main><footer className="app-footer">A little yours. A little ours. <span>Jointly.</span></footer>
     </div>

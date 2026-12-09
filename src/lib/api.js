@@ -15,3 +15,5 @@ export async function api(path, body, method = 'POST') {
 }
 export const money = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format((cents || 0) / 100);
 export const dateLabel = timestamp => new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(timestamp));
+// A calendar day (YYYY-MM-DD) with no time of day, so it reads the same in every timezone.
+export const dayLabel = day => new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`));
